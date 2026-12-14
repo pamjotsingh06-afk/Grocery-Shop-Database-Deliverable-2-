@@ -925,6 +925,284 @@ UNION ALL SELECT 'Order_Item', COUNT(*) FROM dbo.Order_Item -- Order_Item rows l
 UNION ALL SELECT 'Payment_Method', COUNT(*) FROM dbo.Payment_Method -- Payment_Method rows loaded
 UNION ALL SELECT 'Payment', COUNT(*) FROM dbo.Payment; -- Payment rows loaded
 GO -- sends query to server
+
+
+-- Phase 7
+
+-- Part A
+
+-- insert 1: brand new customer, customer has no parents so it goes first
+INSERT INTO dbo.Customer (first_name, last_name, email, phone) -- columns we fill, customer_id is identity
+VALUES ('Jordan', 'Mercier', 'jordan.mercier@mailbox.test', '514-555-0301'); -- new email so the unique constraint is happy
+GO -- sends query to server
+
+-- insert 2: address for that customer, child row so the customer has to exist first
+INSERT INTO dbo.Customer_Address (customer_id, address_type, street, city, province, postal_code, is_default) -- address columns
+SELECT c.customer_id, 'Home', '120 Rue Sherbrooke', 'Montreal', 'QC', 'H3A1B2', 0 -- grab the fk by email instead of typing an id
+FROM dbo.Customer AS c -- read the customer we just added
+WHERE c.email = 'jordan.mercier@mailbox.test'; -- only that customer
+GO -- sends query to server
+
+-- insert 3: two brands, the second one is only here so delete can work later
+INSERT INTO dbo.Brand (brand_name) -- brand is just a name plus the identity key
+VALUES ('Orchard Lane'), -- brand for the new organic product
+       ('Temporary Test Brand'); -- throwaway brand, deleted in 7C
+GO -- sends query to server
+
+-- insert 4: new active supplier
+INSERT INTO dbo.Supplier (supplier_name, contact_email, phone, is_active) -- supplier columns
+VALUES ('Saint-Laurent Produce Co', 'orders@stlaurentproduce.test', '514-555-0302', 1); -- unique name, active
+GO -- sends query to server
+
+-- insert 5: new promotion, not linked to anything yet so it can be deleted later
+INSERT INTO dbo.Promotion (promotion_name, discount_type, discount_value, start_date, end_date) -- promotion columns
+VALUES ('Holiday Pantry Savings', 'PERCENT', 10.00, '2026-12-01', '2026-12-31'); -- passes the type, value and date checks
+GO -- sends query to server
+
+-- insert 6: new organic product with a brand, lookups by name so no hard coded ids
+INSERT INTO dbo.Product (product_name, sku, is_organic, is_active, subcategory_id, unit_id, country_id, brand_id, certification_id) -- product columns
+SELECT 'Organic Clementines 1.36kg', 'FRU-P7A', 1, 1, -- name, sku, organic, active
+       (SELECT subcategory_id FROM dbo.Subcategory WHERE subcategory_name = 'Fresh Fruit'), -- fk to fresh fruit
+       (SELECT unit_id FROM dbo.Unit_Of_Measure WHERE unit_name = 'Kilogram'), -- fk to kilogram
+       (SELECT country_id FROM dbo.Country WHERE country_name = 'Spain'), -- fk to country of origin
+       (SELECT brand_id FROM dbo.Brand WHERE brand_name = 'Orchard Lane'), -- fk to the brand from insert 3
+       NULL; -- organic but no certification yet, nullable fk
+GO -- sends query to server
+
+-- insert 7: new unbranded product, null brand tests the optional relationship
+INSERT INTO dbo.Product (product_name, sku, is_organic, is_active, subcategory_id, unit_id, country_id, brand_id, certification_id) -- product columns
+SELECT 'Sourdough Loaf', 'BAK-P7B', 0, 1, -- name, sku, not organic, active
+       (SELECT subcategory_id FROM dbo.Subcategory WHERE subcategory_name = 'Breads'), -- fk to breads
+       (SELECT unit_id FROM dbo.Unit_Of_Measure WHERE unit_name = 'Each'), -- fk to each
+       (SELECT country_id FROM dbo.Country WHERE country_name = 'Canada'), -- fk to canada
+       NULL, NULL; -- unbranded and not certified
+GO -- sends query to server
+
+-- extra rows so both new products follow the one supplier, one current price, one inventory row rules
+INSERT INTO dbo.Supplier_Product (supplier_id, product_id, supplier_sku, supplier_price, lead_time_days, min_order_qty) -- composite pk table
+SELECT s.supplier_id, p.product_id, 'SLP-CLEM-01', 2.80, 2, 10 -- supplier terms for the clementines
+FROM dbo.Supplier AS s CROSS JOIN dbo.Product AS p -- pair one supplier with one product
+WHERE s.supplier_name = 'Saint-Laurent Produce Co' AND p.sku = 'FRU-P7A'; -- filters so only one pair comes out
+INSERT INTO dbo.Supplier_Product (supplier_id, product_id, supplier_sku, supplier_price, lead_time_days, min_order_qty) -- same table again
+SELECT s.supplier_id, p.product_id, 'SLP-SOUR-01', 3.10, 1, 6 -- supplier terms for the sourdough
+FROM dbo.Supplier AS s CROSS JOIN dbo.Product AS p -- pair one supplier with one product
+WHERE s.supplier_name = 'Saint-Laurent Produce Co' AND p.sku = 'BAK-P7B'; -- filters so only one pair comes out
+INSERT INTO dbo.Product_Price_History (product_id, effective_from, selling_price, effective_to) -- price history rows
+SELECT product_id, '2026-12-01', 5.49, NULL FROM dbo.Product WHERE sku = 'FRU-P7A'; -- current price (null end) for the clementines
+INSERT INTO dbo.Product_Price_History (product_id, effective_from, selling_price, effective_to) -- price history rows
+SELECT product_id, '2026-12-01', 6.99, NULL FROM dbo.Product WHERE sku = 'BAK-P7B'; -- current price (null end) for the sourdough
+INSERT INTO dbo.Inventory (product_id, quantity_on_hand, reorder_level, reorder_quantity, last_restock_date, preferred_supplier_id, last_supplier_id) -- stock rows
+SELECT p.product_id, 50, 20, 60, '2026-12-01', s.supplier_id, s.supplier_id -- stock above reorder level
+FROM dbo.Product AS p CROSS JOIN dbo.Supplier AS s -- pair the product with the supplier
+WHERE p.sku = 'FRU-P7A' AND s.supplier_name = 'Saint-Laurent Produce Co'; -- only one pair
+INSERT INTO dbo.Inventory (product_id, quantity_on_hand, reorder_level, reorder_quantity, last_restock_date, preferred_supplier_id, last_supplier_id) -- stock rows
+SELECT p.product_id, 30, 10, 40, '2026-12-01', s.supplier_id, s.supplier_id -- stock above reorder level
+FROM dbo.Product AS p CROSS JOIN dbo.Supplier AS s -- pair the product with the supplier
+WHERE p.sku = 'BAK-P7B' AND s.supplier_name = 'Saint-Laurent Produce Co'; -- only one pair
+GO -- sends query to server
+
+-- show what the inserts created
+SELECT customer_id, first_name, last_name, email FROM dbo.Customer WHERE email = 'jordan.mercier@mailbox.test'; -- the new customer
+SELECT product_id, product_name, sku, brand_id FROM dbo.Product WHERE sku IN ('FRU-P7A', 'BAK-P7B'); -- new products, the sourdough shows a null brand
+GO -- sends query to server
+
+-- Part b
+
+-- update 1: fix the new customer's phone number
+UPDATE dbo.Customer -- table we change
+SET phone = '514-555-0399' -- new number
+WHERE email = 'jordan.mercier@mailbox.test'; -- only the new customer
+GO -- sends query to server
+
+-- update 2: make the new address the default one
+UPDATE dbo.Customer_Address -- table we change
+SET is_default = 1 -- flip the default flag on
+WHERE customer_id = (SELECT customer_id FROM dbo.Customer WHERE email = 'jordan.mercier@mailbox.test'); -- only that customer's address
+GO -- sends query to server
+
+-- update 3: extend the new promotion by two weeks
+UPDATE dbo.Promotion -- table we change
+SET end_date = '2027-01-15' -- later than the start date so the check still passes
+WHERE promotion_name = 'Holiday Pantry Savings'; -- only the new promotion
+GO -- sends query to server
+
+-- update 4: new contact email for the new supplier
+UPDATE dbo.Supplier -- table we change
+SET contact_email = 'purchasing@stlaurentproduce.test' -- new contact
+WHERE supplier_name = 'Saint-Laurent Produce Co'; -- only the new supplier
+GO -- sends query to server
+
+-- update 5: restock the clementines, adds to the current value
+UPDATE dbo.Inventory -- table we change
+SET quantity_on_hand = quantity_on_hand + 40, last_restock_date = '2026-12-10' -- add stock and save the date
+WHERE product_id = (SELECT product_id FROM dbo.Product WHERE sku = 'FRU-P7A'); -- only the clementines
+GO -- sends query to server
+
+-- update 6: make the sourdough name more specific
+UPDATE dbo.Product -- table we change
+SET product_name = 'Sourdough Loaf 800g' -- new name
+WHERE sku = 'BAK-P7B'; -- sku is unique so only one row
+GO -- sends query to server
+
+-- Part C
+
+-- delete 1 (works): nothing references this promotion
+DELETE FROM dbo.Promotion -- table we change
+WHERE promotion_name = 'Holiday Pantry Savings'; -- only the unused promotion
+GO -- sends query to server
+
+-- delete 2 (works): no product uses the throwaway brand
+DELETE FROM dbo.Brand -- table we change
+WHERE brand_name = 'Temporary Test Brand'; -- only the unused brand
+GO -- sends query to server
+
+-- delete 3 (rejected): fruits still has subcategories so FK_Subcategory_Category blocks it
+DELETE FROM dbo.Category -- parent table
+WHERE category_name = 'Fruits'; -- parent row that has child subcategories
+GO -- sends query to server
+
+-- delete 4 (rejected): this product is used by order items, supplier rows, inventory and price history
+DELETE FROM dbo.Product -- parent table
+WHERE sku = 'FRU-001'; -- gala apples, copy the exact constraint name from the error message into the report
+GO -- sends query to server
+
+-- delete 5 (rejected): this customer has addresses and orders pointing at it
+DELETE FROM dbo.Customer -- parent table
+WHERE email = 'amelie.tremblay@mailbox.test'; -- customer 1 from the phase 6 data
+GO -- sends query to server
+
+-- Part D
+
+-- rejected insert: negative price breaks CK_Price_History_Price
+INSERT INTO dbo.Product_Price_History (product_id, effective_from, selling_price, effective_to) -- price history row
+SELECT product_id, '2026-12-05', -1.00, NULL FROM dbo.Product WHERE sku = 'BAK-P7B'; -- price has to be above 0
+GO -- sends query to server
+
+-- rejected insert: duplicate email breaks UQ_Customer_Email
+INSERT INTO dbo.Customer (first_name, last_name, email, phone) -- customer columns
+VALUES ('Jordan', 'Copy', 'jordan.mercier@mailbox.test', NULL); -- this email is already taken
+GO -- sends query to server
+
+-- rejected update: negative stock breaks CK_Inventory_Quantity
+UPDATE dbo.Inventory -- table we change
+SET quantity_on_hand = -5 -- stock cant go below 0
+WHERE product_id = (SELECT product_id FROM dbo.Product WHERE sku = 'BAK-P7B'); -- the sourdough row
+GO -- sends query to server
+
+-- Part E
+
+-- before: one current price row
+SELECT ph.product_id, ph.effective_from, ph.selling_price, ph.effective_to -- price history columns
+FROM dbo.Product_Price_History AS ph JOIN dbo.Product AS p ON p.product_id = ph.product_id -- link history to product
+WHERE p.sku = 'BAK-P7B' ORDER BY ph.effective_from; -- only the sourdough, oldest first
+GO -- sends query to server
+
+BEGIN TRANSACTION; -- both price steps have to work together or not at all
+
+UPDATE ph -- close the old price so there is still only one current row
+SET ph.effective_to = '2026-12-14' -- last day of the old price
+FROM dbo.Product_Price_History AS ph JOIN dbo.Product AS p ON p.product_id = ph.product_id -- find the row through the sku
+WHERE p.sku = 'BAK-P7B' AND ph.effective_to IS NULL; -- only the open row
+
+-- in between: no current price exists right now inside the transaction
+SELECT ph.effective_from, ph.selling_price, ph.effective_to -- price history columns
+FROM dbo.Product_Price_History AS ph JOIN dbo.Product AS p ON p.product_id = ph.product_id -- link history to product
+WHERE p.sku = 'BAK-P7B' ORDER BY ph.effective_from; -- oldest first
+
+INSERT INTO dbo.Product_Price_History (product_id, effective_from, selling_price, effective_to) -- open the new price
+SELECT product_id, '2026-12-15', 7.49, NULL FROM dbo.Product WHERE sku = 'BAK-P7B'; -- new current price
+
+COMMIT TRANSACTION; -- make both changes permanent
+GO -- sends query to server
+
+-- after: old row closed, new row current, and it stays after the commit
+SELECT ph.effective_from, ph.selling_price, ph.effective_to -- price history columns
+FROM dbo.Product_Price_History AS ph JOIN dbo.Product AS p ON p.product_id = ph.product_id -- link history to product
+WHERE p.sku = 'BAK-P7B' ORDER BY ph.effective_from; -- oldest first
+GO -- sends query to server
+
+-- Part F
+
+-- before: clementine stock and no temp customer
+SELECT i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.sku = 'FRU-P7A'; -- stock right now
+SELECT COUNT(*) AS temp_customers FROM dbo.Customer WHERE email = 'temp.rollback@mailbox.test'; -- should be 0
+GO -- sends query to server
+
+BEGIN TRANSACTION; -- start the work we plan to cancel
+
+UPDATE i -- zero out the stock by mistake
+SET i.quantity_on_hand = 0 -- pretend data entry error
+FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id -- find the row through the sku
+WHERE p.sku = 'FRU-P7A'; -- clementines only
+
+INSERT INTO dbo.Customer (first_name, last_name, email, phone) -- add a temp customer
+VALUES ('Temp', 'Rollback', 'temp.rollback@mailbox.test', NULL); -- this row should disappear
+
+-- in between: both changes are visible inside the open transaction
+SELECT i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.sku = 'FRU-P7A'; -- shows 0
+SELECT COUNT(*) AS temp_customers FROM dbo.Customer WHERE email = 'temp.rollback@mailbox.test'; -- shows 1
+
+ROLLBACK TRANSACTION; -- undo everything since the begin
+GO -- sends query to server
+
+-- after: stock is back and the customer is gone, the identity number it used is not reused
+SELECT i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.sku = 'FRU-P7A'; -- original stock
+SELECT COUNT(*) AS temp_customers FROM dbo.Customer WHERE email = 'temp.rollback@mailbox.test'; -- back to 0
+GO -- sends query to server
+
+-- Part G
+
+DECLARE @CustomerID INT = (SELECT customer_id FROM dbo.Customer WHERE email = 'jordan.mercier@mailbox.test'); -- customer placing the order
+DECLARE @AddressID INT = (SELECT TOP 1 address_id FROM dbo.Customer_Address WHERE customer_id = @CustomerID ORDER BY address_id); -- an address that belongs to that customer
+DECLARE @ProductA INT = (SELECT product_id FROM dbo.Product WHERE sku = 'FRU-P7A'); -- product for line 1
+DECLARE @ProductB INT = (SELECT product_id FROM dbo.Product WHERE sku = 'BAK-P7B'); -- product for line 2
+DECLARE @OrderID INT; -- will hold the new order id
+
+-- before: stock for both products and no orders for this customer
+SELECT p.sku, i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.product_id IN (@ProductA, @ProductB); -- stock right now
+SELECT COUNT(*) AS orders_for_customer FROM dbo.Customer_Order WHERE customer_id = @CustomerID; -- should be 0
+
+BEGIN TRANSACTION; -- one unit of work for the whole order
+
+INSERT INTO dbo.Customer_Order (customer_id, shipping_address_id, order_status, total_amount) -- order_date uses its default
+VALUES (@CustomerID, @AddressID, 'Pending', 0); -- real total gets filled in once the lines are final
+SET @OrderID = SCOPE_IDENTITY(); -- read the new order id instead of hard coding it
+
+INSERT INTO dbo.Order_Item (order_id, line_number, product_id, quantity, unit_price, line_discount, promotion_id) -- line 1
+SELECT @OrderID, 1, @ProductA, 2, ph.selling_price, 0, NULL -- price copied from the current price row, no promotion
+FROM dbo.Product_Price_History AS ph WHERE ph.product_id = @ProductA AND ph.effective_to IS NULL; -- current price only
+
+UPDATE dbo.Inventory SET quantity_on_hand = quantity_on_hand - 2 WHERE product_id = @ProductA; -- take line 1 out of stock
+
+SAVE TRANSACTION AfterLineOne; -- savepoint, everything above survives a rollback to here
+
+INSERT INTO dbo.Order_Item (order_id, line_number, product_id, quantity, unit_price, line_discount, promotion_id) -- line 2
+SELECT @OrderID, 2, @ProductB, 1, ph.selling_price, 0, NULL -- price copied from the current price row
+FROM dbo.Product_Price_History AS ph WHERE ph.product_id = @ProductB AND ph.effective_to IS NULL; -- current price only
+
+UPDATE dbo.Inventory SET quantity_on_hand = quantity_on_hand - 1 WHERE product_id = @ProductB; -- take line 2 out of stock
+
+-- in between 1: both lines exist and both stocks are reduced
+SELECT order_id, line_number, product_id, quantity, unit_price FROM dbo.Order_Item WHERE order_id = @OrderID ORDER BY line_number; -- 2 rows
+SELECT p.sku, i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.product_id IN (@ProductA, @ProductB); -- both reduced
+
+ROLLBACK TRANSACTION AfterLineOne; -- undoes only line 2 and its stock change, transaction stays open
+
+-- in between 2: line 1 and its stock change are still there, line 2 is gone
+SELECT order_id, line_number, product_id, quantity, unit_price FROM dbo.Order_Item WHERE order_id = @OrderID ORDER BY line_number; -- 1 row
+SELECT p.sku, i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.product_id IN (@ProductA, @ProductB); -- sourdough stock back to normal
+
+UPDATE dbo.Customer_Order -- fill in the real total now that the lines are final
+SET total_amount = (SELECT SUM(quantity * unit_price - line_discount) FROM dbo.Order_Item WHERE order_id = @OrderID) -- same revenue formula as the assignment
+WHERE order_id = @OrderID; -- only this order
+
+COMMIT TRANSACTION; -- explicit end, keeps the order with its one line
+
+-- after: the committed order, its one line and the final stock
+SELECT order_id, customer_id, order_status, total_amount FROM dbo.Customer_Order WHERE order_id = @OrderID; -- the order
+SELECT order_id, line_number, product_id, quantity FROM dbo.Order_Item WHERE order_id = @OrderID; -- one line left
+SELECT p.sku, i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.product_id IN (@ProductA, @ProductB); -- final stock
+GO -- sends query to server
     
 -- Six views provide product, pricing, inventory, sales and management information.
 CREATE VIEW dbo.vw_ProductDetails AS -- creates the product details view

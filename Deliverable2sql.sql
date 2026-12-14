@@ -277,6 +277,7 @@ JOIN dbo.Product_Price_History AS ph ON ph.product_id=p.product_id AND ph.effect
 JOIN dbo.Inventory AS i ON i.product_id=p.product_id
 WHERE p.is_active=1;
 GO
+--NEED HELP WITH THIS PART :)
 CREATE VIEW dbo.vw_OrganicCategoryA AS
 SELECT p.product_id,p.product_name,p.is_organic,p.is_active,p.subcategory_id
 FROM dbo.Product AS p
@@ -300,4 +301,290 @@ CREATE NONCLUSTERED INDEX IX_Order_Customer_Status_Date ON dbo.Customer_Order(cu
 GO
 -- A sequence generates meaningful order reference numbers for a separate audit/reference use.
 CREATE SEQUENCE dbo.OrderReferenceSequence AS INT START WITH 10001 INCREMENT BY 1;
+GO
+
+-- INSERT
+
+--IM NOT SURE IF ITS INDIVIDIAL THING OR ITS 6 SEPARATE INSERT
+
+/*
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES
+('Peter', 'Parker', 'peter.parker@something.ca', '98385295643'),
+('Tony', 'Stark', 'tony.stark@something.ca', '9472384942'),
+('Bruce', 'Banner', 'bruce.banner@something.ca', '0482649274'),
+('Natasha', 'Romanoff', 'natasha.romanoff@something.com', '84762934739'),
+('Steve', 'Rogers', 'steve.rogers@something.com', '25429234822'),
+('Wanda', 'Maximoff', 'wanda.maximoff@something.com', '42420258722');
+GO
+*/
+
+-- Insert Peter Parker.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Peter', 'Parker', 'peter.parker@something.ca', '98385295643');
+GO
+
+-- Insert Tony Stark.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Tony', 'Stark', 'tony.stark@something.ca', '9472384942');
+GO
+
+-- Insert Bruce Banner.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Bruce', 'Banner', 'bruce.banner@something.ca', '0482649274');
+GO
+
+-- Insert Natasha Romanoff.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Natasha', 'Romanoff', 'natasha.romanoff@something.com', '84762934739');
+GO
+
+-- Insert Steve Rogers.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Steve', 'Rogers', 'steve.rogers@something.com', '25429234822');
+GO
+
+-- Insert Wanda Maximoff.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Wanda', 'Maximoff', 'wanda.maximoff@something.com', '42420258722');
+GO
+
+
+
+--UPDATE
+
+-- Update Peter Parker's phone number.
+UPDATE dbo.Customer
+SET phone = '98385295644'
+WHERE email = 'peter.parker@something.ca';
+GO
+
+-- Update Tony Stark's phone number.
+UPDATE dbo.Customer
+SET phone = '9472384943'
+WHERE email = 'tony.stark@something.ca';
+GO
+
+-- Update Bruce Banner's phone number.
+UPDATE dbo.Customer
+SET phone = '0482649275'
+WHERE email = 'bruce.banner@something.ca';
+GO
+
+-- Update Natasha Romanoff's phone number.
+UPDATE dbo.Customer
+SET phone = '84762934740'
+WHERE email = 'natasha.romanoff@something.com';
+GO
+
+-- Update Steve Rogers' phone number.
+UPDATE dbo.Customer
+SET phone = '25429234823'
+WHERE email = 'steve.rogers@something.com';
+GO
+
+-- Update Wanda Maximoff's phone number.
+UPDATE dbo.Customer
+SET phone = '42420258723'
+WHERE email = 'wanda.maximoff@something.com';
+GO
+
+
+--DELETE
+
+
+-- Delete Peter Parker.
+DELETE FROM dbo.Customer
+WHERE email = 'peter.parker@something.ca';
+GO
+
+-- Delete Tony Stark.
+DELETE FROM dbo.Customer
+WHERE email = 'tony.stark@something.ca';
+GO
+
+-- Delete Bruce Banner.
+DELETE FROM dbo.Customer
+WHERE email = 'bruce.banner@something.ca';
+GO
+
+-- Delete Natasha Romanoff.
+DELETE FROM dbo.Customer
+WHERE email = 'natasha.romanoff@something.com';
+GO
+
+-- Try to delete a category that has subcategories.
+-- This should fail because Subcategory references Category.
+DELETE FROM dbo.Category
+WHERE category_id = (
+    SELECT TOP 1 category_id
+    FROM dbo.Subcategory
+);
+GO
+
+-- Try to delete a product that appears in an order.
+-- This should fail because Order_Item references Product.
+DELETE FROM dbo.Product
+WHERE product_id = (
+    SELECT TOP 1 product_id
+    FROM dbo.Order_Item
+);
+GO
+
+
+-- TRANSACTION 1: COMMIT
+-- Display the customer before the transaction.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'thor.commit@groceryshop.test';
+GO
+
+-- Start the transaction.
+BEGIN TRANSACTION;
+
+-- Insert a new customer.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Thor', 'Odinson', 'thor.commit@groceryshop.test', '5145553001');
+
+-- Display the customer before committing.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'thor.commit@groceryshop.test';
+
+-- Save the transaction permanently.
+COMMIT TRANSACTION;
+GO
+
+-- Display the customer after committing.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'thor.commit@groceryshop.test';
+GO
+
+
+-- TRANSACTION 2: ROLLBACK
+-- Display the customer before the transaction.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'Loki.rollback@groceryshop.test';
+GO
+
+-- Start the transaction.
+BEGIN TRANSACTION;
+
+-- Insert a new customer.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Loki', 'Laufeyson', 'Loki.rollback@groceryshop.test', '5145553002');
+
+-- Display the customer before rollback.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'Loki.rollback@groceryshop.test';
+
+-- Cancel the transaction.
+ROLLBACK TRANSACTION;
+GO
+
+-- Display the customer after rollback.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'Loki.rollback@groceryshop.test';
+GO
+
+
+-- TRANSACTION 3: SAVEPOINT
+-- Display the customer before the transaction.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'clint.savepoint@groceryshop.test';
+GO
+
+-- Start the transaction.
+BEGIN TRANSACTION;
+
+-- Insert a new customer.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone)
+VALUES ('Clint', 'Barton', 'clint.savepoint@groceryshop.test', '5145553003');
+
+-- Create a savepoint.
+SAVE TRANSACTION CustomerSavepoint;
+
+-- Update the customer's phone number.
+UPDATE dbo.Customer
+SET phone = '5145553999'
+WHERE email = 'clint.savepoint@groceryshop.test';
+
+-- Display the updated phone number.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'clint.savepoint@groceryshop.test';
+
+-- Undo the update by returning to the savepoint.
+ROLLBACK TRANSACTION CustomerSavepoint;
+
+-- Display the phone number after the savepoint rollback.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'clint.savepoint@groceryshop.test';
+
+-- Commit the remaining transaction.
+COMMIT TRANSACTION;
+GO
+
+-- Display the final customer record.
+SELECT *
+FROM dbo.Customer
+WHERE email = 'clint.savepoint@groceryshop.test';
+GO
+
+-- TEST
+
+--VIEWS
+
+-- Display product details.
+SELECT * FROM dbo.vw_ProductDetails;
+GO
+
+-- Display current product prices.
+SELECT * FROM dbo.vw_CurrentProductPrice;
+GO
+
+-- Display active products.
+SELECT * FROM dbo.vw_ActiveProducts;
+GO
+
+-- Display sales by category.
+SELECT * FROM dbo.vw_CategorySales;
+GO
+
+-- Display the management reorder report.
+SELECT * FROM dbo.vw_ManagementReorderReport;
+GO
+
+-- Display organic products from Challenge A.
+SELECT * FROM dbo.vw_OrganicCategoryA;
+GO
+
+--SEQUENCE
+
+-- Generate the next order reference number.
+SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceNumber;
+GO
+
+-- Generate another order reference number.
+SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceNumber;
+GO
+
+--INDEXE
+
+-- Display indexes created for the Product table.
+EXEC sp_helpindex 'dbo.Product';
+GO
+
+-- Display indexes created for the Customer_Order table.
+EXEC sp_helpindex 'dbo.Customer_Order';
+GO
+
+-- Display indexes created for the Order_Item table.
+EXEC sp_helpindex 'dbo.Order_Item';
 GO

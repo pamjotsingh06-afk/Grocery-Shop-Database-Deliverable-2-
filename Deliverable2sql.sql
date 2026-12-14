@@ -1203,7 +1203,180 @@ SELECT order_id, customer_id, order_status, total_amount FROM dbo.Customer_Order
 SELECT order_id, line_number, product_id, quantity FROM dbo.Order_Item WHERE order_id = @OrderID; -- one line left
 SELECT p.sku, i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p ON p.product_id = i.product_id WHERE p.product_id IN (@ProductA, @ProductB); -- final stock
 GO -- sends query to server
-    
+
+
+-- Phase 8 below
+-- advanced queries: all 10 queries
+
+-- challenge values here
+DECLARE @CategoryA VARCHAR(100) = 'Fruits'; -- target category a (example value)
+DECLARE @CategoryB VARCHAR(100) = 'Dairy'; -- target category b (example value)
+DECLARE @Country VARCHAR(100) = 'Spain'; -- target country (example value)
+DECLARE @Supplier VARCHAR(150) = 'Valley Fresh Distributors'; -- target supplier (example value)
+DECLARE @StartDate DATE = '2026-03-01'; -- date range start, inclusive (example value)
+DECLARE @EndDate DATE = '2026-08-31'; -- date range end, inclusive (example value)
+DECLARE @MinOrders INT = 2; -- minimum order threshold, read here as a number of completed orders (confirm with the instructor)
+DECLARE @MinProducts INT = 3; -- minimum distinct product threshold (example value)
+
+-- query 1: IN with a subquery (uses category a and the date range)
+-- active category a products that were sold in a completed order inside the date range
+SELECT p.product_id, p.product_name -- id first then the name
+FROM dbo.Product AS p -- start from product
+WHERE p.is_active = 1 -- only active products
+  AND p.subcategory_id IN ( -- keep products whose subcategory is in category a
+        SELECT sc.subcategory_id -- subcategory ids that belong to category a
+        FROM dbo.Subcategory AS sc -- read the subcategories
+        JOIN dbo.Category AS c ON c.category_id = sc.category_id -- link each subcategory to its category
+        WHERE c.category_name = @CategoryA) -- only the assigned category a
+  AND p.product_id IN ( -- keep products that appear in a qualifying order line
+        SELECT oi.product_id -- products that were sold
+        FROM dbo.Order_Item AS oi -- read the order lines
+        JOIN dbo.Customer_Order AS o ON o.order_id = oi.order_id -- link each line to its order
+        WHERE o.order_status = 'Completed' -- completed orders only
+          AND o.order_date >= @StartDate -- on or after the start date
+          AND o.order_date < DATEADD(DAY, 1, @EndDate)) -- up to the end of the end date, so a time of day on that date still counts
+ORDER BY p.product_id; -- fixed order so results are repeatable
+
+-- query 2: NOT IN with null handling
+-- promotions that were never applied to an order line, order_item.promotion_id is nullable so the subquery must filter nulls
+SELECT pr.promotion_id, pr.promotion_name, pr.start_date, pr.end_date -- promotion details
+FROM dbo.Promotion AS pr -- start from promotions
+WHERE pr.promotion_id NOT IN ( -- keep promotions missing from the list below
+        SELECT oi.promotion_id -- promotion ids that were applied to a line
+        FROM dbo.Order_Item AS oi -- read the order lines
+        WHERE oi.promotion_id IS NOT NULL) -- drop nulls, one NULL in a NOT IN list makes every comparison unknown and the result empty
+ORDER BY pr.promotion_id; -- fixed order
+
+-- query 3: EXISTS (uses the target supplier and the date range)
+-- customers who bought, in a completed order inside the date range, a product that the target supplier supplies
+SELECT c.customer_id, c.first_name, c.last_name -- customer id first then the name
+FROM dbo.Customer AS c -- start from customer
+WHERE EXISTS ( -- true when at least one matching purchase exists
+        SELECT 1 -- the value does not matter, only whether a row exists
+        FROM dbo.Customer_Order AS o -- read the orders
+        JOIN dbo.Order_Item AS oi ON oi.order_id = o.order_id -- link orders to their lines
+        JOIN dbo.Supplier_Product AS sp ON sp.product_id = oi.product_id -- link each sold product to its suppliers
+        JOIN dbo.Supplier AS s ON s.supplier_id = sp.supplier_id -- get the supplier name
+        WHERE o.customer_id = c.customer_id -- correlation, only this customer's orders
+          AND o.order_status = 'Completed' -- completed orders only
+          AND o.order_date >= @StartDate -- on or after the start date
+          AND o.order_date < DATEADD(DAY, 1, @EndDate) -- through the whole end date
+          AND s.supplier_name = @Supplier) -- only the target supplier
+ORDER BY c.customer_id; -- fixed order
+
+-- query 4: NOT EXISTS
+-- active suppliers that currently supply no active product
+SELECT s.supplier_id, s.supplier_name -- supplier id first then the name
+FROM dbo.Supplier AS s -- start from supplier
+WHERE s.is_active = 1 -- only active suppliers
+  AND NOT EXISTS ( -- keep the supplier only when the subquery finds nothing
+        SELECT 1 -- only existence matters
+        FROM dbo.Supplier_Product AS sp -- read the supplier product rows
+        JOIN dbo.Product AS p ON p.product_id = sp.product_id -- get the product so we can test is_active
+        WHERE sp.supplier_id = s.supplier_id -- correlation, only this supplier's rows
+          AND p.is_active = 1) -- only active products
+ORDER BY s.supplier_id; -- fixed order
+
+-- query 5: ANY (uses category b)
+-- active products priced above at least one current price in category b, so above the cheapest category b price
+SELECT p.product_id, p.product_name, ph.selling_price AS current_price -- id, name and price
+FROM dbo.Product AS p -- start from product
+JOIN dbo.Product_Price_History AS ph ON ph.product_id = p.product_id AND ph.effective_to IS NULL -- link to the current price row only
+WHERE p.is_active = 1 -- only active products
+  AND ph.selling_price > ANY ( -- true when greater than at least one value from the subquery
+        SELECT ph2.selling_price -- current prices of category b products
+        FROM dbo.Product AS p2 -- read the products again for category b
+        JOIN dbo.Product_Price_History AS ph2 ON ph2.product_id = p2.product_id AND ph2.effective_to IS NULL -- current price rows only
+        JOIN dbo.Subcategory AS sc2 ON sc2.subcategory_id = p2.subcategory_id -- go up to the subcategory
+        JOIN dbo.Category AS c2 ON c2.category_id = sc2.category_id -- go up to the category
+        WHERE p2.is_active = 1 -- only active products
+          AND c2.category_name = @CategoryB) -- only the assigned category b
+ORDER BY p.product_id; -- fixed order
+
+-- query 6: ALL
+-- completed orders inside the date range with a total bigger than every cancelled order total
+-- if the subquery returned no rows ALL would be true for every order, so with no cancelled orders every completed order would qualify
+SELECT o.order_id, o.customer_id, o.order_date, o.total_amount -- order details
+FROM dbo.Customer_Order AS o -- start from orders
+WHERE o.order_status = 'Completed' -- completed orders only
+  AND o.order_date >= @StartDate -- on or after the start date
+  AND o.order_date < DATEADD(DAY, 1, @EndDate) -- through the whole end date
+  AND o.total_amount > ALL ( -- must beat every value from the subquery
+        SELECT x.total_amount -- totals of cancelled orders
+        FROM dbo.Customer_Order AS x -- read the orders again
+        WHERE x.order_status = 'Cancelled') -- only cancelled orders
+ORDER BY o.order_id; -- fixed order
+
+-- query 7: correlated subquery 1 (average per subcategory)
+-- active products priced above the average current price of active products in their own subcategory
+SELECT p.product_id, p.product_name, ph.selling_price AS current_price -- id, name and price
+FROM dbo.Product AS p -- start from product
+JOIN dbo.Product_Price_History AS ph ON ph.product_id = p.product_id AND ph.effective_to IS NULL -- current price row only
+WHERE p.is_active = 1 -- only active products
+  AND ph.selling_price > ( -- compare against the subcategory average
+        SELECT AVG(ph2.selling_price) -- average current price
+        FROM dbo.Product AS p2 -- read the products again
+        JOIN dbo.Product_Price_History AS ph2 ON ph2.product_id = p2.product_id AND ph2.effective_to IS NULL -- current price rows only
+        WHERE p2.is_active = 1 -- only active products
+          AND p2.subcategory_id = p.subcategory_id) -- correlation, same subcategory as the outer product
+ORDER BY p.product_id; -- fixed order
+
+-- query 8: correlated subquery 2 (average per customer)
+-- completed orders whose total is above that same customer's own average completed order total
+SELECT o.order_id, o.customer_id, o.order_date, o.total_amount -- order details
+FROM dbo.Customer_Order AS o -- start from orders
+WHERE o.order_status = 'Completed' -- completed orders only
+  AND o.total_amount > ( -- compare against this customer's average
+        SELECT AVG(o2.total_amount) -- average completed order total
+        FROM dbo.Customer_Order AS o2 -- read the orders again
+        WHERE o2.customer_id = o.customer_id -- correlation, same customer as the outer order
+          AND o2.order_status = 'Completed') -- completed orders only
+ORDER BY o.customer_id, o.order_id; -- fixed order, customer first
+
+-- query 9: nested subquery over more than three tables (uses the target country)
+-- customers who bought a product from the target country, goes customer > order > order item > product > country
+SELECT c.customer_id, c.first_name, c.last_name -- customer id first then the name
+FROM dbo.Customer AS c -- start from customer
+WHERE c.customer_id IN ( -- customers that have a matching order
+        SELECT o.customer_id -- customer on the order
+        FROM dbo.Customer_Order AS o -- orders
+        WHERE o.order_status = 'Completed' -- completed orders only
+          AND o.order_id IN ( -- orders that have a matching line
+                SELECT oi.order_id -- order of the line
+                FROM dbo.Order_Item AS oi -- order lines
+                WHERE oi.product_id IN ( -- lines whose product comes from the country
+                        SELECT p.product_id -- products from the country
+                        FROM dbo.Product AS p -- products
+                        WHERE p.country_id IN ( -- product origin matches the country below
+                                SELECT co.country_id -- id of the target country
+                                FROM dbo.Country AS co -- countries
+                                WHERE co.country_name = @Country)))) -- only the assigned country
+ORDER BY c.customer_id; -- fixed order
+
+-- query 10: GROUP BY, HAVING and a subquery 
+-- customers with enough completed orders and distinct products whose total spending beats the average customer total
+SELECT c.customer_id, c.first_name, c.last_name, -- customer id and name
+       COUNT(DISTINCT o.order_id) AS completed_orders, -- how many different completed orders
+       COUNT(DISTINCT oi.product_id) AS distinct_products, -- how many different products
+       SUM(oi.quantity * oi.unit_price - oi.line_discount) AS total_spent -- spending after discounts
+FROM dbo.Customer AS c -- start from customer
+JOIN dbo.Customer_Order AS o ON o.customer_id = c.customer_id -- link customers to orders
+JOIN dbo.Order_Item AS oi ON oi.order_id = o.order_id -- link orders to lines
+WHERE o.order_status = 'Completed' -- completed orders only
+GROUP BY c.customer_id, c.first_name, c.last_name -- one row per customer
+HAVING COUNT(DISTINCT o.order_id) >= @MinOrders -- enough completed orders
+   AND COUNT(DISTINCT oi.product_id) >= @MinProducts -- enough different products
+   AND SUM(oi.quantity * oi.unit_price - oi.line_discount) > ( -- spending above the average of customer totals
+        SELECT AVG(t.customer_total) -- average of the per customer totals, not of single lines
+        FROM ( -- derived table with one total per customer
+              SELECT SUM(oi2.quantity * oi2.unit_price - oi2.line_discount) AS customer_total -- total for one customer
+              FROM dbo.Customer_Order AS o2 -- orders
+              JOIN dbo.Order_Item AS oi2 ON oi2.order_id = o2.order_id -- their lines
+              WHERE o2.order_status = 'Completed' -- completed orders only
+              GROUP BY o2.customer_id) AS t) -- one total per customer
+ORDER BY c.customer_id; -- fixed order
+GO -- sends query to server
+
 -- Six views provide product, pricing, inventory, sales and management information.
 CREATE VIEW dbo.vw_ProductDetails AS -- creates the product details view
 SELECT p.product_id,p.product_name,p.sku,p.is_organic,p.is_active, -- product columns

@@ -238,6 +238,694 @@ CREATE TABLE dbo.Inventory (
 );
 GO -- sends query to server
 
+-- Phase 6 below
+
+-- 8 categories (top of the Category > Subcategory hierarchy).
+INSERT INTO dbo.Category (category_name) -- add these rows to the Category table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Fruits'), -- id 1: fresh fruit and berries
+('Vegetables'), -- id 2: leafy greens and root vegetables
+('Bakery'), -- id 3: breads and pastries
+('Dairy'), -- id 4: milk, cream, cheese and yogurt
+('Beverages'), -- id 5: juices, water, coffee and tea
+('Frozen Foods'), -- id 6: frozen meals and frozen vegetables
+('Household'), -- id 7: cleaning supplies and paper goods
+('Pantry'); -- id 8: grains, pasta and canned goods
+GO -- sends query to server
+
+-- 16 subcategories, two per category.
+INSERT INTO dbo.Subcategory (subcategory_name, category_id) -- add these rows to the Subcategory table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Fresh Fruit', 1), -- id 1: under Fruits
+('Berries', 1), -- id 2: under Fruits
+('Leafy Greens', 2), -- id 3: under Vegetables
+('Root Vegetables', 2), -- id 4: under Vegetables
+('Breads', 3), -- id 5: under Bakery
+('Pastries', 3), -- id 6: under Bakery
+('Milk and Cream', 4), -- id 7: under Dairy
+('Cheese and Yogurt', 4), -- id 8: under Dairy
+('Juices and Water', 5), -- id 9: under Beverages
+('Coffee and Tea', 5), -- id 10: under Beverages
+('Frozen Meals', 6), -- id 11: under Frozen Foods
+('Frozen Vegetables', 6), -- id 12: under Frozen Foods
+('Cleaning Supplies', 7), -- id 13: under Household
+('Paper Goods', 7), -- id 14: under Household
+('Grains and Pasta', 8), -- id 15: under Pantry
+('Canned Goods', 8); -- id 16: under Pantry
+GO -- sends query to server
+
+-- 12 brands. Products with brand_id NULL are the unbranded edge case.
+INSERT INTO dbo.Brand (brand_name) -- add these rows to the Brand table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Fresh Choice'), -- id 1: store brand with the most active products
+('GreenLeaf Organics'), -- id 2
+('Sunrise Orchards'), -- id 3
+('Northern Dairy Co'), -- id 4
+('Golden Crust Bakery'), -- id 5
+('Brew and Co'), -- id 6
+('Pure Spring'), -- id 7
+('Polar Bites'), -- id 8
+('Bright Home'), -- id 9
+('Terra Italia'), -- id 10
+('Maple Valley'), -- id 11
+('Casa Sol'); -- id 12
+GO -- sends query to server
+
+-- 7 units of measurement.
+INSERT INTO dbo.Unit_Of_Measure (unit_name, unit_symbol) -- add these rows to the Unit_Of_Measure table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Kilogram', 'kg'), -- id 1
+('Litre', 'L'), -- id 2
+('Each', 'ea'), -- id 3
+('Pack', 'pk'), -- id 4
+('Dozen', 'dz'), -- id 5
+('Gram', 'g'), -- id 6
+('Millilitre', 'mL'); -- id 7
+GO -- sends query to server
+
+-- 7 countries of origin.
+INSERT INTO dbo.Country (country_name, iso_code) -- add these rows to the Country table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Canada', 'CA'), -- id 1
+('United States', 'US'), -- id 2
+('Mexico', 'MX'), -- id 3
+('Spain', 'ES'), -- id 4
+('Italy', 'IT'), -- id 5
+('France', 'FR'), -- id 6
+('Chile', 'CL'); -- id 7
+GO -- sends query to server
+
+-- 8 organic certifications: 6 valid and 2 expired.
+INSERT INTO dbo.Organic_Certification (certifying_body, certificate_number, issue_date, expiry_date) -- add these rows to the Organic_Certification table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Ecocert Canada', 'EC-CA-2024-0101', '2024-03-01', '2027-02-28'), -- id 1: valid through 2027-02-28
+('Pro-Cert Organic Systems', 'PC-2024-0452', '2024-06-15', '2027-06-14'), -- id 2: valid through 2027-06-14
+('OCIA International', 'OC-2025-0033', '2025-01-10', '2028-01-09'), -- id 3: valid through 2028-01-09
+('USDA National Organic Program', 'US-NOP-2025-8821', '2025-02-01', '2028-01-31'), -- id 4: valid through 2028-01-31
+('EU Organic Control Body', 'EU-ES-2025-1207', '2025-04-20', '2028-04-19'), -- id 5: valid through 2028-04-19
+('Quality Assurance International', 'QAI-2024-7790', '2024-09-01', '2027-08-31'), -- id 6: valid through 2027-08-31
+('Ecocert Canada', 'EC-CA-2022-0877', '2022-05-01', '2025-12-31'), -- id 7: EXPIRED before any plausible check date
+('Pro-Cert Organic Systems', 'PC-2023-0219', '2023-03-15', '2026-05-31'); -- id 8: EXPIRED before any plausible check date
+GO -- sends query to server
+
+-- 9 suppliers (one inactive, one active with no active product).
+INSERT INTO dbo.Supplier (supplier_name, contact_email, phone, is_active) -- add these rows to the Supplier table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Valley Fresh Distributors', 'orders@valleyfresh.test', '514-555-0201', 1), -- id 1
+('Northern Dairy Wholesale', 'sales@northerndairy.test', '514-555-0202', 1), -- id 2
+('Golden Harvest Foods', 'info@goldenharvest.test', '514-555-0203', 1), -- id 3
+('Pacific Beverage Group', 'orders@pacificbev.test', '604-555-0204', 1), -- id 4
+('FrostLine Logistics', 'dispatch@frostline.test', '450-555-0205', 1), -- id 5
+('CleanHome Supply Co', 'sales@cleanhome.test', '514-555-0206', 1), -- id 6
+('Mediterranean Imports Ltd', 'import@medimports.test', '438-555-0207', 1), -- id 7
+('Maple Leaf Wholesale', 'contact@mapleleafws.test', NULL, 1), -- id 8: active but supplies only discontinued products, no phone on file
+('Old Mill Traders', 'info@oldmill.test', '819-555-0209', 0); -- id 9: INACTIVE supplier
+GO -- sends query to server
+
+-- 5 payment methods.
+INSERT INTO dbo.Payment_Method (method_name) -- add these rows to the Payment_Method table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Credit Card'), -- id 1
+('Debit Card'), -- id 2
+('PayPal'), -- id 3
+('Apple Pay'), -- id 4
+('Gift Card'); -- id 5
+GO -- sends query to server
+
+-- 20 customers. Customers 17 to 20 never complete an order.
+INSERT INTO dbo.Customer (first_name, last_name, email, phone) -- add these rows to the Customer table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Amelie', 'Tremblay', 'amelie.tremblay@mailbox.test', '514-555-0101'), -- id 1
+('Marc-Andre', 'Gagnon', 'marc-andre.gagnon@mailbox.test', '514-555-0102'), -- id 2
+('Sophie', 'Lavoie', 'sophie.lavoie@mailbox.test', '514-555-0103'), -- id 3
+('Liam', 'Roy', 'liam.roy@mailbox.test', '438-555-0104'), -- id 4
+('Chloe', 'Bouchard', 'chloe.bouchard@mailbox.test', '514-555-0105'), -- id 5
+('Noah', 'Fortin', 'noah.fortin@mailbox.test', NULL), -- id 6
+('Emma', 'Gauthier', 'emma.gauthier@mailbox.test', '450-555-0107'), -- id 7
+('Lucas', 'Morin', 'lucas.morin@mailbox.test', '514-555-0108'), -- id 8
+('Olivia', 'Pelletier', 'olivia.pelletier@mailbox.test', '438-555-0109'), -- id 9
+('Ethan', 'Cote', 'ethan.cote@mailbox.test', '514-555-0110'), -- id 10
+('Camille', 'Bergeron', 'camille.bergeron@mailbox.test', '450-555-0111'), -- id 11
+('Julien', 'Leblanc', 'julien.leblanc@mailbox.test', NULL), -- id 12
+('Maya', 'Singh', 'maya.singh@mailbox.test', '514-555-0113'), -- id 13
+('Daniel', 'Nguyen', 'daniel.nguyen@mailbox.test', '438-555-0114'), -- id 14
+('Fatima', 'Haddad', 'fatima.haddad@mailbox.test', '514-555-0115'), -- id 15
+('Victor', 'Petrov', 'victor.petrov@mailbox.test', '514-555-0116'), -- id 16
+('Isabelle', 'Fournier', 'isabelle.fournier@mailbox.test', '418-555-0117'), -- id 17: NO completed order (edge case)
+('Hugo', 'Lefebvre', 'hugo.lefebvre@mailbox.test', '819-555-0118'), -- id 18: NO completed order (edge case)
+('Zoe', 'Campbell', 'zoe.campbell@mailbox.test', '613-555-0119'), -- id 19: NO completed order (edge case)
+('Samir', 'Khan', 'samir.khan@mailbox.test', '514-555-0120'); -- id 20: NO completed order (edge case)
+GO -- sends query to server
+
+-- 28 addresses; customers 1,3,5,7,9,11,13,15 each have two.
+INSERT INTO dbo.Customer_Address (customer_id, address_type, street, city, province, postal_code, is_default) -- add these rows to the Customer_Address table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 'Home', '1250 Rue Saint-Denis', 'Montreal', 'QC', 'H2X 3K8', 1), -- id 1: customer 1 default address
+(1, 'Work', '800 Boulevard De Maisonneuve Est', 'Montreal', 'QC', 'H2L 4L8', 0), -- id 2: customer 1 second address
+(2, 'Home', '455 Rue Sherbrooke Ouest', 'Montreal', 'QC', 'H3A 1B6', 1), -- id 3: customer 2 default address
+(3, 'Home', '72 Avenue du Parc', 'Montreal', 'QC', 'H2W 1S2', 1), -- id 4: customer 3 default address
+(3, 'Work', '2020 Rue University', 'Montreal', 'QC', 'H3A 2A5', 0), -- id 5: customer 3 second address
+(4, 'Home', '3300 Rue Jean-Talon Est', 'Montreal', 'QC', 'H1Z 1A1', 1), -- id 6: customer 4 default address
+(5, 'Home', '915 Rue Saint-Laurent', 'Montreal', 'QC', 'H2Z 1J5', 1), -- id 7: customer 5 default address
+(5, 'Work', '1 Place Ville Marie', 'Montreal', 'QC', 'H3B 2B5', 0), -- id 8: customer 5 second address
+(6, 'Home', '88 Rue Notre-Dame Ouest', 'Montreal', 'QC', 'H2Y 1S5', 1), -- id 9: customer 6 default address
+(7, 'Home', '410 Boulevard Curé-Labelle', 'Laval', 'QC', 'H7V 2S7', 1), -- id 10: customer 7 default address
+(7, 'Other', '25 Rue de la Gare', 'Laval', 'QC', 'H7G 4Z3', 0), -- id 11: customer 7 second address
+(8, 'Home', '640 Rue Principale', 'Longueuil', 'QC', 'J4K 1H9', 1), -- id 12: customer 8 default address
+(9, 'Home', '1180 Chemin Chambly', 'Longueuil', 'QC', 'J4H 3M6', 1), -- id 13: customer 9 default address
+(9, 'Work', '300 Rue Saint-Charles', 'Longueuil', 'QC', 'J4H 1C4', 0), -- id 14: customer 9 second address
+(10, 'Home', '57 Rue Beaubien Est', 'Montreal', 'QC', 'H2S 1R4', 1), -- id 15: customer 10 default address
+(11, 'Home', '2301 Avenue Papineau', 'Montreal', 'QC', 'H2K 4J7', 1), -- id 16: customer 11 default address
+(11, 'Other', '14 Rue Fleury Ouest', 'Montreal', 'QC', 'H3L 1S3', 0), -- id 17: customer 11 second address
+(12, 'Home', '770 Rue Bélanger', 'Montreal', 'QC', 'H2S 1G4', 1), -- id 18: customer 12 default address
+(13, 'Home', '1999 Boulevard Saint-Joseph', 'Montreal', 'QC', 'H2H 1E1', 1), -- id 19: customer 13 default address
+(13, 'Work', '500 Rue Sainte-Catherine Ouest', 'Montreal', 'QC', 'H3B 1B7', 0), -- id 20: customer 13 second address
+(14, 'Home', '63 Rue Jarry Est', 'Montreal', 'QC', 'H2P 1S9', 1), -- id 21: customer 14 default address
+(15, 'Home', '1412 Rue Ontario Est', 'Montreal', 'QC', 'H2L 1S4', 1), -- id 22: customer 15 default address
+(15, 'Other', '75 Avenue Laurier Ouest', 'Montreal', 'QC', 'H2T 2N2', 0), -- id 23: customer 15 second address
+(16, 'Home', '208 Rue Saint-Jean', 'Quebec City', 'QC', 'G1R 1N5', 1), -- id 24: customer 16 default address
+(17, 'Home', '35 Rue Saint-Louis', 'Quebec City', 'QC', 'G1R 3Z2', 1), -- id 25: customer 17 default address
+(18, 'Home', '120 Rue Wellington', 'Gatineau', 'QC', 'J8X 2J1', 1), -- id 26: customer 18 default address
+(19, 'Home', '55 Rue Bank', 'Ottawa', 'ON', 'K1P 5N2', 1), -- id 27: customer 19 default address
+(20, 'Home', '9 Rue du Pont', 'Montreal', 'QC', 'H4C 2N1', 1); -- id 28: customer 20 default address
+GO -- sends query to server
+
+-- 7 promotions: 3 expired, 3 current (from Sept 15 2026 to 2027) and 1 future.
+INSERT INTO dbo.Promotion (promotion_name, discount_type, discount_value, start_date, end_date) -- add these rows to the Promotion table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Winter Fresh Produce Sale', 'PERCENT', '15.00', '2026-01-05', '2026-02-28'), -- id 1: expired
+('Spring Bakery Special', 'PERCENT', '10.00', '2026-03-15', '2026-05-15'), -- id 2: expired
+('Summer Beverage Blowout', 'AMOUNT', '2.00', '2026-06-01', '2026-08-31'), -- id 3: expired
+('Back to School Dairy Deal', 'PERCENT', '12.00', '2026-09-01', '2027-06-30'), -- id 4: current
+('Frozen Favourites', 'AMOUNT', '3.00', '2026-10-01', '2027-03-31'), -- id 5: current
+('Pantry Stock-Up', 'PERCENT', '8.00', '2026-09-15', '2027-03-31'), -- id 6: current
+('New Year Household Refresh', 'PERCENT', '20.00', '2027-01-02', '2027-01-31'); -- id 7: future
+GO -- sends query to server
+
+-- 45 products (2 inactive, 12 organic, 5 unbranded).
+INSERT INTO dbo.Product (product_name, sku, is_organic, is_active, subcategory_id, unit_id, country_id, brand_id, certification_id) -- add these rows to the Product table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+('Gala Apples', 'FRU-001', 0, 1, 1, 1, 1, 1, NULL), -- id 1: branded store-brand apples
+('Organic Gala Apples', 'FRU-002', 1, 1, 1, 1, 1, 2, 1), -- id 2: certified organic
+('Cavendish Bananas', 'FRU-003', 0, 1, 1, 1, 3, NULL, NULL), -- id 3: unbranded
+('Organic Bananas', 'FRU-004', 1, 1, 1, 1, 3, 2, 4), -- id 4: certified organic, from Mexico
+('Navel Oranges', 'FRU-005', 0, 1, 1, 1, 4, 3, NULL), -- id 5: from Spain
+('Strawberries 454g', 'FRU-006', 0, 1, 2, 4, 2, 3, NULL), -- id 6: non organic berries
+('Organic Blueberries 170g', 'FRU-007', 1, 1, 2, 4, 1, 2, NULL), -- id 7: organic with NO certification, only in a cancelled order
+('Raspberries 170g', 'FRU-008', 0, 0, 2, 4, 7, 3, NULL), -- id 8: INACTIVE, discontinued 2026-07-31
+('Baby Spinach 312g', 'VEG-001', 0, 1, 3, 4, 2, 1, NULL), -- id 9: non organic greens
+('Organic Baby Spinach 312g', 'VEG-002', 1, 1, 3, 4, 1, 2, 2), -- id 10: certified organic
+('Romaine Hearts 3 Pack', 'VEG-003', 0, 1, 3, 4, 2, NULL, NULL), -- id 11: unbranded, never purchased
+('Carrots 1kg', 'VEG-004', 0, 1, 4, 1, 1, 1, NULL), -- id 12: non organic roots
+('Organic Carrots 1kg', 'VEG-005', 1, 1, 4, 1, 1, 2, 2), -- id 13: certified organic
+('Yellow Onions 1kg', 'VEG-006', 0, 1, 4, 1, 1, NULL, NULL), -- id 14: unbranded
+('Whole Wheat Bread', 'BAK-001', 0, 1, 5, 3, 1, 5, NULL), -- id 15: sold by two suppliers
+('Organic Sourdough Loaf', 'BAK-002', 1, 1, 5, 3, 1, 5, 3), -- id 16: certified organic
+('Baguette', 'BAK-003', 0, 1, 5, 3, 6, NULL, NULL), -- id 17: unbranded, only in a pending order
+('Butter Croissants 6 Pack', 'BAK-004', 0, 1, 6, 4, 6, 5, NULL), -- id 18: from France
+('Blueberry Muffins 4 Pack', 'BAK-005', 0, 1, 6, 4, 1, 1, NULL), -- id 19: store brand
+('Organic Cinnamon Rolls 4 Pack', 'BAK-006', 1, 1, 6, 4, 1, 5, 7), -- id 20: organic with EXPIRED certification
+('2 Percent Milk 2L', 'DAI-001', 0, 1, 7, 2, 1, 4, NULL), -- id 21: below reorder level
+('Organic Whole Milk 2L', 'DAI-002', 1, 1, 7, 2, 1, 4, 1), -- id 22: certified organic
+('Whipping Cream 473mL', 'DAI-003', 0, 1, 7, 7, 1, 4, NULL), -- id 23: only in a cancelled order
+('Old Cheddar Cheese 400g', 'DAI-004', 0, 1, 8, 6, 1, 11, NULL), -- id 24: three price rows
+('Greek Yogurt Plain 750g', 'DAI-005', 0, 1, 8, 6, 1, 1, NULL), -- id 25: sold by two suppliers
+('Parmigiano Reggiano 200g', 'DAI-006', 0, 1, 8, 6, 5, NULL, NULL), -- id 26: unbranded import, two suppliers
+('Orange Juice 1.75L', 'BEV-001', 0, 1, 9, 2, 2, 3, NULL), -- id 27: non organic juice
+('Organic Apple Juice 1L', 'BEV-002', 1, 1, 9, 2, 1, 2, 6), -- id 28: certified organic
+('Sparkling Water 12 Pack', 'BEV-003', 0, 1, 9, 4, 1, 7, NULL), -- id 29: water
+('Ground Coffee Dark Roast 340g', 'BEV-004', 0, 1, 10, 6, 3, 6, NULL), -- id 30: below reorder level
+('Organic Fair Trade Coffee Beans 340g', 'BEV-005', 1, 1, 10, 6, 3, 6, 4), -- id 31: certified organic, from Mexico
+('Green Tea Bags 20 Count', 'BEV-006', 0, 1, 10, 4, 1, 6, NULL), -- id 32: never purchased
+('Cranberry Juice 1.5L', 'BEV-007', 0, 0, 9, 2, 2, 3, NULL), -- id 33: INACTIVE, discontinued 2026-07-31
+('Cheese Lasagna 1kg', 'FRZ-001', 0, 1, 11, 6, 5, 8, NULL), -- id 34: two suppliers
+('Chicken Pot Pie 2 Pack', 'FRZ-002', 0, 1, 11, 4, 1, 8, NULL), -- id 35: exactly at reorder level
+('Frozen Peas 750g', 'FRZ-003', 0, 1, 12, 6, 1, 1, NULL), -- id 36: only in an unpaid order
+('Organic Frozen Berry Mix 600g', 'FRZ-004', 1, 1, 12, 6, 7, 2, 5), -- id 37: certified organic, from Chile
+('Dish Soap 740mL', 'HOU-001', 0, 1, 13, 7, 1, 9, NULL), -- id 38: household
+('All Purpose Cleaner 946mL', 'HOU-002', 0, 1, 13, 7, 2, 9, NULL), -- id 39: never purchased
+('Paper Towels 6 Roll', 'HOU-003', 0, 1, 14, 4, 1, 1, NULL), -- id 40: household
+('Facial Tissue 3 Box', 'HOU-004', 0, 1, 14, 4, 2, 1, NULL), -- id 41: household
+('Spaghetti 500g', 'PAN-001', 0, 1, 15, 6, 5, 10, NULL), -- id 42: two suppliers
+('Organic Penne Pasta 500g', 'PAN-002', 1, 1, 15, 6, 5, 10, 8), -- id 43: organic with EXPIRED certification, never purchased
+('Black Beans 540mL', 'PAN-003', 0, 1, 16, 7, 3, 12, NULL), -- id 44: below reorder level
+('Diced Tomatoes 796mL', 'PAN-004', 0, 1, 16, 7, 1, 11, NULL); -- id 45: never purchased
+GO -- sends query to server
+
+-- 52 supplier-product rows. Products 5, 15, 25, 26, 33, 34 and 42 have two suppliers.
+INSERT INTO dbo.Supplier_Product (supplier_id, product_id, supplier_sku, supplier_price, lead_time_days, min_order_qty) -- add these rows to the Supplier_Product table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 1, 'VFD-001', '3.14', 3, 12), -- Valley Fresh Distributors supplies product 1
+(1, 2, 'VFD-002', '4.15', 4, 18), -- Valley Fresh Distributors supplies product 2
+(1, 3, 'VFD-003', '1.41', 5, 24), -- Valley Fresh Distributors supplies product 3
+(1, 4, 'VFD-004', '1.94', 6, 30), -- Valley Fresh Distributors supplies product 4
+(1, 5, 'VFD-005', '3.59', 1, 6), -- Valley Fresh Distributors supplies product 5
+(1, 6, 'VFD-006', '3.62', 2, 12), -- Valley Fresh Distributors supplies product 6
+(1, 7, 'VFD-007', '4.19', 3, 18), -- Valley Fresh Distributors supplies product 7
+(1, 9, 'VFD-009', '3.04', 5, 30), -- Valley Fresh Distributors supplies product 9
+(1, 10, 'VFD-010', '4.07', 6, 6), -- Valley Fresh Distributors supplies product 10
+(1, 11, 'VFD-011', '2.47', 1, 12), -- Valley Fresh Distributors supplies product 11
+(1, 12, 'VFD-012', '1.72', 2, 18), -- Valley Fresh Distributors supplies product 12
+(1, 13, 'VFD-013', '2.07', 3, 24), -- Valley Fresh Distributors supplies product 13
+(1, 14, 'VFD-014', '2.44', 4, 30), -- Valley Fresh Distributors supplies product 14
+(2, 21, 'NDW-021', '3.63', 6, 12), -- Northern Dairy Wholesale supplies product 21
+(2, 22, 'NDW-022', '4.47', 1, 18), -- Northern Dairy Wholesale supplies product 22
+(2, 23, 'NDW-023', '3.05', 2, 24), -- Northern Dairy Wholesale supplies product 23
+(2, 24, 'NDW-024', '5.84', 3, 30), -- Northern Dairy Wholesale supplies product 24
+(2, 25, 'NDW-025', '4.67', 4, 6), -- Northern Dairy Wholesale supplies product 25
+(2, 26, 'NDW-026', '6.59', 5, 12), -- Northern Dairy Wholesale supplies product 26
+(3, 15, 'GHF-015', '2.65', 1, 6), -- Golden Harvest Foods supplies product 15
+(3, 16, 'GHF-016', '4.15', 2, 12), -- Golden Harvest Foods supplies product 16
+(3, 17, 'GHF-017', '2.12', 3, 18), -- Golden Harvest Foods supplies product 17
+(3, 18, 'GHF-018', '3.89', 4, 24), -- Golden Harvest Foods supplies product 18
+(3, 19, 'GHF-019', '3.59', 5, 30), -- Golden Harvest Foods supplies product 19
+(3, 20, 'GHF-020', '4.94', 6, 6), -- Golden Harvest Foods supplies product 20
+(3, 42, 'GHF-042', '1.59', 4, 18), -- Golden Harvest Foods supplies product 42
+(3, 44, 'GHF-044', '1.29', 6, 30), -- Golden Harvest Foods supplies product 44
+(3, 45, 'GHF-045', '2.15', 1, 6), -- Golden Harvest Foods supplies product 45
+(4, 27, 'PBG-027', '3.95', 2, 18), -- Pacific Beverage Group supplies product 27
+(4, 28, 'PBG-028', '3.59', 3, 24), -- Pacific Beverage Group supplies product 28
+(4, 29, 'PBG-029', '4.01', 4, 30), -- Pacific Beverage Group supplies product 29
+(4, 30, 'PBG-030', '7.92', 5, 6), -- Pacific Beverage Group supplies product 30
+(4, 31, 'PBG-031', '10.19', 6, 12), -- Pacific Beverage Group supplies product 31
+(4, 32, 'PBG-032', '2.78', 1, 18), -- Pacific Beverage Group supplies product 32
+(4, 33, 'PBG-033', '3.44', 2, 24), -- Pacific Beverage Group supplies product 33
+(5, 34, 'FLL-034', '7.25', 4, 30), -- FrostLine Logistics supplies product 34
+(5, 35, 'FLL-035', '5.69', 5, 6), -- FrostLine Logistics supplies product 35
+(5, 36, 'FLL-036', '2.20', 6, 12), -- FrostLine Logistics supplies product 36
+(5, 37, 'FLL-037', '4.87', 1, 18), -- FrostLine Logistics supplies product 37
+(6, 38, 'CHS-038', '2.83', 3, 24), -- CleanHome Supply Co supplies product 38
+(6, 39, 'CHS-039', '3.57', 4, 30), -- CleanHome Supply Co supplies product 39
+(6, 40, 'CHS-040', '6.47', 5, 6), -- CleanHome Supply Co supplies product 40
+(6, 41, 'CHS-041', '3.95', 6, 12), -- CleanHome Supply Co supplies product 41
+(7, 5, 'MIL-005', '3.19', 11, 6), -- Mediterranean Imports Ltd supplies product 5
+(7, 26, 'MIL-026', '6.79', 8, 12), -- Mediterranean Imports Ltd supplies product 26
+(7, 34, 'MIL-034', '7.91', 8, 30), -- Mediterranean Imports Ltd supplies product 34
+(7, 42, 'MIL-042', '1.57', 8, 18), -- Mediterranean Imports Ltd supplies product 42
+(7, 43, 'MIL-043', '2.79', 9, 24), -- Mediterranean Imports Ltd supplies product 43
+(8, 8, 'MLW-008', '3.71', 5, 24), -- Maple Leaf Wholesale supplies product 8
+(8, 33, 'MLW-033', '3.39', 6, 24), -- Maple Leaf Wholesale supplies product 33
+(9, 15, 'OMT-015', '2.35', 1, 6), -- Old Mill Traders supplies product 15
+(9, 25, 'OMT-025', '4.35', 5, 6); -- Old Mill Traders supplies product 25
+GO -- sends query to server
+
+-- 36 product promotion rows.
+INSERT INTO dbo.Product_Promotion (promotion_id, product_id) -- add these rows to the Product_Promotion table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 1), -- promotion 1 covers product 1
+(1, 2), -- promotion 1 covers product 2
+(1, 3), -- promotion 1 covers product 3
+(1, 4), -- promotion 1 covers product 4
+(1, 9), -- promotion 1 covers product 9
+(1, 12), -- promotion 1 covers product 12
+(1, 13), -- promotion 1 covers product 13
+(2, 15), -- promotion 2 covers product 15
+(2, 16), -- promotion 2 covers product 16
+(2, 18), -- promotion 2 covers product 18
+(2, 19), -- promotion 2 covers product 19
+(2, 20), -- promotion 2 covers product 20
+(3, 27), -- promotion 3 covers product 27
+(3, 28), -- promotion 3 covers product 28
+(3, 29), -- promotion 3 covers product 29
+(3, 30), -- promotion 3 covers product 30
+(3, 31), -- promotion 3 covers product 31
+(3, 32), -- promotion 3 covers product 32
+(3, 33), -- promotion 3 covers product 33
+(4, 21), -- promotion 4 covers product 21
+(4, 22), -- promotion 4 covers product 22
+(4, 24), -- promotion 4 covers product 24
+(4, 25), -- promotion 4 covers product 25
+(4, 26), -- promotion 4 covers product 26
+(5, 34), -- promotion 5 covers product 34
+(5, 35), -- promotion 5 covers product 35
+(5, 36), -- promotion 5 covers product 36
+(5, 37), -- promotion 5 covers product 37
+(6, 42), -- promotion 6 covers product 42
+(6, 43), -- promotion 6 covers product 43
+(6, 44), -- promotion 6 covers product 44
+(6, 45), -- promotion 6 covers product 45
+(7, 38), -- promotion 7 covers product 38
+(7, 39), -- promotion 7 covers product 39
+(7, 40), -- promotion 7 covers product 40
+(7, 41); -- promotion 7 covers product 41
+GO -- sends query to server
+
+-- 60 price history rows. effective_to NULL marks the current price; products 8 and 33 are closed because they are discontinued.
+INSERT INTO dbo.Product_Price_History (product_id, effective_from, selling_price, effective_to) -- add these rows to the Product_Price_History table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, '2025-09-01', '3.99', '2026-05-31'), -- closed price period
+(1, '2026-06-01', '4.49', NULL), -- current price
+(2, '2025-09-01', '5.99', '2026-05-31'), -- closed price period
+(2, '2026-06-01', '6.49', NULL), -- current price
+(3, '2025-09-01', '1.99', NULL), -- current price
+(4, '2025-09-01', '2.99', NULL), -- current price
+(5, '2025-09-01', '3.99', '2026-02-28'), -- closed price period
+(5, '2026-03-01', '4.49', '2026-08-31'), -- closed price period
+(5, '2026-09-01', '4.99', NULL), -- current price
+(6, '2025-09-01', '4.99', '2026-04-30'), -- closed price period
+(6, '2026-05-01', '5.49', NULL), -- current price
+(7, '2025-09-01', '6.99', NULL), -- current price
+(8, '2025-09-01', '5.99', '2026-07-31'), -- closed price period
+(9, '2025-09-01', '4.49', '2026-06-30'), -- closed price period
+(9, '2026-07-01', '4.99', NULL), -- current price
+(10, '2025-09-01', '5.99', NULL), -- current price
+(11, '2025-09-01', '3.99', NULL), -- current price
+(12, '2025-09-01', '2.49', NULL), -- current price
+(13, '2025-09-01', '3.29', NULL), -- current price
+(14, '2025-09-01', '3.49', NULL), -- current price
+(15, '2025-09-01', '3.49', '2026-05-31'), -- closed price period
+(15, '2026-06-01', '3.79', NULL), -- current price
+(16, '2025-09-01', '6.49', NULL), -- current price
+(17, '2025-09-01', '2.99', NULL), -- current price
+(18, '2025-09-01', '5.99', NULL), -- current price
+(19, '2025-09-01', '4.99', NULL), -- current price
+(20, '2025-09-01', '7.49', NULL), -- current price
+(21, '2025-09-01', '4.79', '2026-06-30'), -- closed price period
+(21, '2026-07-01', '5.19', NULL), -- current price
+(22, '2025-09-01', '6.99', NULL), -- current price
+(23, '2025-09-01', '4.29', NULL), -- current price
+(24, '2025-09-01', '7.99', '2026-03-31'), -- closed price period
+(24, '2026-04-01', '8.49', '2026-08-31'), -- closed price period
+(24, '2026-09-01', '8.99', NULL), -- current price
+(25, '2025-09-01', '6.49', NULL), -- current price
+(26, '2025-09-01', '9.99', NULL), -- current price
+(27, '2025-09-01', '5.49', '2026-05-31'), -- closed price period
+(27, '2026-06-01', '5.99', NULL), -- current price
+(28, '2025-09-01', '5.99', NULL), -- current price
+(29, '2025-09-01', '5.99', NULL), -- current price
+(30, '2025-09-01', '11.99', '2026-07-31'), -- closed price period
+(30, '2026-08-01', '12.99', NULL), -- current price
+(31, '2025-09-01', '14.99', NULL), -- current price
+(32, '2025-09-01', '4.49', NULL), -- current price
+(33, '2025-09-01', '4.99', '2026-07-31'), -- closed price period
+(34, '2025-09-01', '10.99', NULL), -- current price
+(35, '2025-09-01', '8.99', '2026-04-30'), -- closed price period
+(35, '2026-05-01', '9.49', NULL), -- current price
+(36, '2025-09-01', '3.29', NULL), -- current price
+(37, '2025-09-01', '7.99', NULL), -- current price
+(38, '2025-09-01', '3.99', NULL), -- current price
+(39, '2025-09-01', '4.99', '2026-05-31'), -- closed price period
+(39, '2026-06-01', '5.49', NULL), -- current price
+(40, '2025-09-01', '8.99', NULL), -- current price
+(41, '2025-09-01', '5.99', NULL), -- current price
+(42, '2025-09-01', '2.49', NULL), -- current price
+(43, '2025-09-01', '3.99', NULL), -- current price
+(44, '2025-09-01', '1.99', NULL), -- current price
+(45, '2025-09-01', '2.79', '2026-07-31'), -- closed price period
+(45, '2026-08-01', '2.99', NULL); -- current price
+GO -- sends query to server
+
+-- 45 inventory rows, exactly one per product; 6 active products are at or below reorder level.
+INSERT INTO dbo.Inventory (product_id, quantity_on_hand, reorder_level, reorder_quantity, last_restock_date, preferred_supplier_id, last_supplier_id) -- add these rows to the Inventory table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 60, 25, 80, '2026-11-10', 1, 1), -- product 1: stock above reorder level
+(2, 35, 15, 40, '2026-11-08', 1, 1), -- product 2: stock above reorder level
+(3, 12, 20, 60, '2026-11-05', 1, 1), -- product 3: AT/BELOW reorder level
+(4, 28, 15, 40, '2026-11-05', 1, 1), -- product 4: stock above reorder level
+(5, 45, 20, 50, '2026-11-10', 1, 7), -- product 5: stock above reorder level
+(6, 30, 15, 40, '2026-11-12', 1, 1), -- product 6: stock above reorder level
+(7, 22, 10, 30, '2026-10-28', 1, 1), -- product 7: stock above reorder level
+(8, 4, 0, 1, '2026-07-25', 8, 8), -- product 8: discontinued leftover stock
+(9, 40, 20, 50, '2026-11-10', 1, 1), -- product 9: stock above reorder level
+(10, 25, 12, 30, '2026-11-08', 1, 1), -- product 10: stock above reorder level
+(11, 33, 15, 40, NULL, NULL, NULL), -- product 11: stock above reorder level (never restocked, no supplier recorded)
+(12, 5, 20, 60, '2026-10-30', 1, 1), -- product 12: AT/BELOW reorder level
+(13, 30, 15, 40, '2026-11-08', 1, 1), -- product 13: stock above reorder level
+(14, 50, 25, 60, '2026-11-01', 1, 1), -- product 14: stock above reorder level
+(15, 38, 20, 50, '2026-11-11', 3, 3), -- product 15: stock above reorder level
+(16, 14, 8, 20, '2026-11-09', 3, 3), -- product 16: stock above reorder level
+(17, 18, 10, 24, '2026-11-09', 3, 3), -- product 17: stock above reorder level
+(18, 26, 12, 30, '2026-11-11', 3, 3), -- product 18: stock above reorder level
+(19, 20, 10, 24, '2026-11-11', 3, 3), -- product 19: stock above reorder level
+(20, 10, 6, 12, '2026-11-02', 3, 3), -- product 20: stock above reorder level
+(21, 18, 25, 60, '2026-11-06', 2, 2), -- product 21: AT/BELOW reorder level
+(22, 20, 10, 30, '2026-11-06', 2, 2), -- product 22: stock above reorder level
+(23, 24, 10, 24, '2026-11-06', 2, 2), -- product 23: stock above reorder level
+(24, 30, 12, 36, '2026-11-04', 2, 2), -- product 24: stock above reorder level
+(25, 28, 12, 36, '2026-11-04', 2, 2), -- product 25: stock above reorder level
+(26, 16, 8, 20, '2026-10-29', 2, 7), -- product 26: stock above reorder level
+(27, 40, 20, 48, '2026-11-07', 4, 4), -- product 27: stock above reorder level
+(28, 22, 10, 24, '2026-11-07', 4, 4), -- product 28: stock above reorder level
+(29, 36, 18, 48, '2026-11-07', 4, 4), -- product 29: stock above reorder level
+(30, 8, 10, 24, '2026-10-20', 4, 4), -- product 30: AT/BELOW reorder level
+(31, 15, 8, 20, '2026-10-20', 4, 4), -- product 31: stock above reorder level
+(32, 44, 20, 48, '2026-11-07', 4, 4), -- product 32: stock above reorder level
+(33, 6, 0, 1, '2026-07-20', 4, 8), -- product 33: discontinued leftover stock
+(34, 25, 12, 30, '2026-11-02', 5, 7), -- product 34: stock above reorder level
+(35, 15, 15, 30, '2026-11-02', 5, 5), -- product 35: AT/BELOW reorder level
+(36, 40, 20, 48, '2026-11-02', 5, 5), -- product 36: stock above reorder level
+(37, 18, 10, 24, '2026-11-02', 5, 5), -- product 37: stock above reorder level
+(38, 42, 20, 48, '2026-10-25', 6, 6), -- product 38: stock above reorder level
+(39, 35, 15, 40, NULL, NULL, NULL), -- product 39: stock above reorder level (never restocked, no supplier recorded)
+(40, 30, 15, 36, '2026-10-25', 6, 6), -- product 40: stock above reorder level
+(41, 32, 15, 36, '2026-10-25', 6, 6), -- product 41: stock above reorder level
+(42, 60, 30, 72, '2026-11-09', 3, 7), -- product 42: stock above reorder level
+(43, 24, 12, 30, '2026-11-09', 7, 7), -- product 43: stock above reorder level
+(44, 20, 30, 72, '2026-11-09', 3, 3), -- product 44: AT/BELOW reorder level
+(45, 48, 24, 60, '2026-11-09', 3, 3); -- product 45: stock above reorder level
+GO -- sends query to server
+
+-- 30 orders: 25 Completed, 2 Cancelled, 2 Pending, 1 Unpaid, dated Jan to Nov 2026.
+INSERT INTO dbo.Customer_Order (customer_id, shipping_address_id, order_date, order_status, total_amount) -- add these rows to the Customer_Order table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 1, '2026-01-14 10:22:00', 'Completed', '46.82'), -- id 1: customer 1, Completed
+(3, 4, '2026-01-27 17:40:00', 'Completed', '41.26'), -- id 2: customer 3, Completed
+(2, 3, '2026-02-09 12:05:00', 'Completed', '53.94'), -- id 3: customer 2, Completed
+(7, 10, '2026-02-20 19:30:00', 'Completed', '35.90'), -- id 4: customer 7, Completed
+(5, 8, '2026-03-05 09:15:00', 'Completed', '45.93'), -- id 5: customer 5, Completed
+(9, 13, '2026-03-22 14:50:00', 'Completed', '31.60'), -- id 6: customer 9, Completed
+(17, 25, '2026-03-30 15:00:00', 'Cancelled', '19.97'), -- id 7: customer 17, Cancelled
+(1, 2, '2026-04-03 11:10:00', 'Completed', '42.42'), -- id 8: customer 1, Completed
+(11, 16, '2026-04-18 16:35:00', 'Completed', '68.44'), -- id 9: customer 11, Completed
+(6, 9, '2026-05-06 13:25:00', 'Completed', '48.36'), -- id 10: customer 6, Completed
+(3, 5, '2026-05-14 20:05:00', 'Completed', '54.58'), -- id 11: customer 3, Completed
+(15, 22, '2026-05-29 08:45:00', 'Completed', '51.91'), -- id 12: customer 15, Completed
+(13, 20, '2026-06-10 18:20:00', 'Completed', '51.81'), -- id 13: customer 13, Completed
+(2, 3, '2026-06-24 12:40:00', 'Completed', '48.93'), -- id 14: customer 2, Completed
+(10, 15, '2026-07-08 10:30:00', 'Completed', '45.92'), -- id 15: customer 10, Completed
+(7, 11, '2026-07-19 15:15:00', 'Completed', '50.58'), -- id 16: customer 7, Completed
+(8, 12, '2026-07-30 11:55:00', 'Completed', '47.39'), -- id 17: customer 8, Completed
+(19, 27, '2026-08-05 12:30:00', 'Cancelled', '17.56'), -- id 18: customer 19, Cancelled
+(12, 18, '2026-08-13 17:05:00', 'Completed', '35.92'), -- id 19: customer 12, Completed
+(14, 21, '2026-08-27 09:40:00', 'Completed', '46.95'), -- id 20: customer 14, Completed
+(9, 13, '2026-09-09 14:00:00', 'Completed', '58.09'), -- id 21: customer 9, Completed
+(1, 1, '2026-09-23 18:30:00', 'Completed', '53.32'), -- id 22: customer 1, Completed
+(11, 17, '2026-10-06 12:15:00', 'Completed', '54.87'), -- id 23: customer 11, Completed
+(16, 24, '2026-10-20 10:05:00', 'Completed', '32.02'), -- id 24: customer 16, Completed
+(5, 7, '2026-10-29 16:45:00', 'Completed', '54.65'), -- id 25: customer 5, Completed
+(3, 5, '2026-11-05 13:20:00', 'Completed', '54.15'), -- id 26: customer 3, Completed
+(4, 6, '2026-11-12 19:10:00', 'Completed', '46.74'), -- id 27: customer 4, Completed
+(18, 26, '2026-11-14 18:15:00', 'Pending', '16.26'), -- id 28: customer 18, Pending
+(4, 6, '2026-11-18 20:40:00', 'Unpaid', '22.06'), -- id 29: customer 4, Unpaid
+(13, 19, '2026-11-20 09:05:00', 'Pending', '12.97'); -- id 30: customer 13, Pending
+GO -- sends query to server
+
+-- 142 order lines. unit_price is the historical price on the order date; promotion_id is NULL when no promotion applied.
+INSERT INTO dbo.Order_Item (order_id, line_number, product_id, quantity, unit_price, line_discount, promotion_id) -- add these rows to the Order_Item table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 1, 2, 3, '5.99', '2.70', 1), -- order 1 line 1: 3 x Organic Gala Apples with promotion 1
+(1, 2, 10, 2, '5.99', '0.00', NULL), -- order 1 line 2: 2 x Organic Baby Spinach 312g
+(1, 3, 13, 2, '3.29', '0.99', 1), -- order 1 line 3: 2 x Organic Carrots 1kg with promotion 1
+(1, 4, 22, 2, '6.99', '0.00', NULL), -- order 1 line 4: 2 x Organic Whole Milk 2L
+(2, 1, 1, 2, '3.99', '1.20', 1), -- order 2 line 1: 2 x Gala Apples with promotion 1
+(2, 2, 3, 2, '1.99', '0.60', 1), -- order 2 line 2: 2 x Cavendish Bananas with promotion 1
+(2, 3, 9, 1, '4.49', '0.67', 1), -- order 2 line 3: 1 x Baby Spinach 312g with promotion 1
+(2, 4, 12, 2, '2.49', '0.75', 1), -- order 2 line 4: 2 x Carrots 1kg with promotion 1
+(2, 5, 21, 2, '4.79', '0.00', NULL), -- order 2 line 5: 2 x 2 Percent Milk 2L
+(2, 6, 15, 2, '3.49', '0.00', NULL), -- order 2 line 6: 2 x Whole Wheat Bread
+(2, 7, 25, 1, '6.49', '0.00', NULL), -- order 2 line 7: 1 x Greek Yogurt Plain 750g
+(3, 1, 34, 2, '10.99', '0.00', NULL), -- order 3 line 1: 2 x Cheese Lasagna 1kg
+(3, 2, 35, 1, '8.99', '0.00', NULL), -- order 3 line 2: 1 x Chicken Pot Pie 2 Pack
+(3, 3, 27, 2, '5.49', '0.00', NULL), -- order 3 line 3: 2 x Orange Juice 1.75L
+(3, 4, 30, 1, '11.99', '0.00', NULL), -- order 3 line 4: 1 x Ground Coffee Dark Roast 340g
+(4, 1, 5, 2, '3.99', '0.00', NULL), -- order 4 line 1: 2 x Navel Oranges
+(4, 2, 6, 1, '4.99', '0.00', NULL), -- order 4 line 2: 1 x Strawberries 454g
+(4, 3, 4, 2, '2.99', '0.90', 1), -- order 4 line 3: 2 x Organic Bananas with promotion 1
+(4, 4, 14, 1, '3.49', '0.00', NULL), -- order 4 line 4: 1 x Yellow Onions 1kg
+(4, 5, 3, 2, '1.99', '0.60', 1), -- order 4 line 5: 2 x Cavendish Bananas with promotion 1
+(4, 6, 19, 1, '4.99', '0.00', NULL), -- order 4 line 6: 1 x Blueberry Muffins 4 Pack
+(4, 7, 8, 1, '5.99', '0.00', NULL), -- order 4 line 7: 1 x Raspberries 170g
+(5, 1, 4, 3, '2.99', '0.00', NULL), -- order 5 line 1: 3 x Organic Bananas
+(5, 2, 31, 1, '14.99', '0.00', NULL), -- order 5 line 2: 1 x Organic Fair Trade Coffee Beans 340g
+(5, 3, 37, 2, '7.99', '0.00', NULL), -- order 5 line 3: 2 x Organic Frozen Berry Mix 600g
+(5, 4, 28, 1, '5.99', '0.00', NULL), -- order 5 line 4: 1 x Organic Apple Juice 1L
+(6, 1, 16, 1, '6.49', '0.65', 2), -- order 6 line 1: 1 x Organic Sourdough Loaf with promotion 2
+(6, 2, 18, 2, '5.99', '1.20', 2), -- order 6 line 2: 2 x Butter Croissants 6 Pack with promotion 2
+(6, 3, 22, 1, '6.99', '0.00', NULL), -- order 6 line 3: 1 x Organic Whole Milk 2L
+(6, 4, 24, 1, '7.99', '0.00', NULL), -- order 6 line 4: 1 x Old Cheddar Cheese 400g
+(7, 1, 7, 2, '6.99', '0.00', NULL), -- order 7 line 1: 2 x Organic Blueberries 170g
+(7, 2, 2, 1, '5.99', '0.00', NULL), -- order 7 line 2: 1 x Organic Gala Apples
+(8, 1, 2, 2, '5.99', '0.00', NULL), -- order 8 line 1: 2 x Organic Gala Apples
+(8, 2, 4, 2, '2.99', '0.00', NULL), -- order 8 line 2: 2 x Organic Bananas
+(8, 3, 10, 1, '5.99', '0.00', NULL), -- order 8 line 3: 1 x Organic Baby Spinach 312g
+(8, 4, 28, 2, '5.99', '0.00', NULL), -- order 8 line 4: 2 x Organic Apple Juice 1L
+(8, 5, 16, 1, '6.49', '0.00', NULL), -- order 8 line 5: 1 x Organic Sourdough Loaf
+(9, 1, 1, 3, '3.99', '0.00', NULL), -- order 9 line 1: 3 x Gala Apples
+(9, 2, 5, 2, '4.49', '0.00', NULL), -- order 9 line 2: 2 x Navel Oranges
+(9, 3, 6, 2, '4.99', '0.00', NULL), -- order 9 line 3: 2 x Strawberries 454g
+(9, 4, 12, 2, '2.49', '0.00', NULL), -- order 9 line 4: 2 x Carrots 1kg
+(9, 5, 14, 1, '3.49', '0.00', NULL), -- order 9 line 5: 1 x Yellow Onions 1kg
+(9, 6, 15, 1, '3.49', '0.00', NULL), -- order 9 line 6: 1 x Whole Wheat Bread
+(9, 7, 19, 2, '4.99', '0.00', NULL), -- order 9 line 7: 2 x Blueberry Muffins 4 Pack
+(9, 8, 21, 2, '4.79', '0.00', NULL), -- order 9 line 8: 2 x 2 Percent Milk 2L
+(9, 9, 29, 1, '5.99', '0.00', NULL), -- order 9 line 9: 1 x Sparkling Water 12 Pack
+(10, 1, 38, 2, '3.99', '0.00', NULL), -- order 10 line 1: 2 x Dish Soap 740mL
+(10, 2, 40, 1, '8.99', '0.00', NULL), -- order 10 line 2: 1 x Paper Towels 6 Roll
+(10, 3, 41, 2, '5.99', '0.00', NULL), -- order 10 line 3: 2 x Facial Tissue 3 Box
+(10, 4, 44, 6, '1.99', '0.00', NULL), -- order 10 line 4: 6 x Black Beans 540mL
+(10, 5, 42, 3, '2.49', '0.00', NULL), -- order 10 line 5: 3 x Spaghetti 500g
+(11, 1, 24, 1, '8.49', '0.00', NULL), -- order 11 line 1: 1 x Old Cheddar Cheese 400g
+(11, 2, 25, 2, '6.49', '0.00', NULL), -- order 11 line 2: 2 x Greek Yogurt Plain 750g
+(11, 3, 26, 1, '9.99', '0.00', NULL), -- order 11 line 3: 1 x Parmigiano Reggiano 200g
+(11, 4, 34, 1, '10.99', '0.00', NULL), -- order 11 line 4: 1 x Cheese Lasagna 1kg
+(11, 5, 18, 1, '5.99', '0.60', 2), -- order 11 line 5: 1 x Butter Croissants 6 Pack with promotion 2
+(11, 6, 20, 1, '7.49', '0.75', 2), -- order 11 line 6: 1 x Organic Cinnamon Rolls 4 Pack with promotion 2
+(12, 1, 26, 2, '9.99', '0.00', NULL), -- order 12 line 1: 2 x Parmigiano Reggiano 200g
+(12, 2, 34, 1, '10.99', '0.00', NULL), -- order 12 line 2: 1 x Cheese Lasagna 1kg
+(12, 3, 42, 4, '2.49', '0.00', NULL), -- order 12 line 3: 4 x Spaghetti 500g
+(12, 4, 5, 1, '4.49', '0.00', NULL), -- order 12 line 4: 1 x Navel Oranges
+(12, 5, 25, 1, '6.49', '0.00', NULL), -- order 12 line 5: 1 x Greek Yogurt Plain 750g
+(13, 1, 4, 2, '2.99', '0.00', NULL), -- order 13 line 1: 2 x Organic Bananas
+(13, 2, 31, 1, '14.99', '0.00', NULL), -- order 13 line 2: 1 x Organic Fair Trade Coffee Beans 340g
+(13, 3, 37, 1, '7.99', '0.00', NULL), -- order 13 line 3: 1 x Organic Frozen Berry Mix 600g
+(13, 4, 13, 3, '3.29', '0.00', NULL), -- order 13 line 4: 3 x Organic Carrots 1kg
+(13, 5, 22, 1, '6.99', '0.00', NULL), -- order 13 line 5: 1 x Organic Whole Milk 2L
+(13, 6, 28, 1, '5.99', '0.00', NULL), -- order 13 line 6: 1 x Organic Apple Juice 1L
+(14, 1, 27, 2, '5.99', '2.00', 3), -- order 14 line 1: 2 x Orange Juice 1.75L with promotion 3
+(14, 2, 30, 1, '11.99', '2.00', 3), -- order 14 line 2: 1 x Ground Coffee Dark Roast 340g with promotion 3
+(14, 3, 29, 2, '5.99', '2.00', 3), -- order 14 line 3: 2 x Sparkling Water 12 Pack with promotion 3
+(14, 4, 35, 2, '9.49', '0.00', NULL), -- order 14 line 4: 2 x Chicken Pot Pie 2 Pack
+(15, 1, 27, 3, '5.99', '2.00', 3), -- order 15 line 1: 3 x Orange Juice 1.75L with promotion 3
+(15, 2, 29, 2, '5.99', '2.00', 3), -- order 15 line 2: 2 x Sparkling Water 12 Pack with promotion 3
+(15, 3, 33, 2, '4.99', '2.00', 3), -- order 15 line 3: 2 x Cranberry Juice 1.5L with promotion 3
+(15, 4, 30, 1, '11.99', '0.00', NULL), -- order 15 line 4: 1 x Ground Coffee Dark Roast 340g
+(16, 1, 1, 3, '4.49', '0.00', NULL), -- order 16 line 1: 3 x Gala Apples
+(16, 2, 2, 2, '6.49', '0.00', NULL), -- order 16 line 2: 2 x Organic Gala Apples
+(16, 3, 3, 2, '1.99', '0.00', NULL), -- order 16 line 3: 2 x Cavendish Bananas
+(16, 4, 9, 2, '4.99', '0.00', NULL), -- order 16 line 4: 2 x Baby Spinach 312g
+(16, 5, 12, 2, '2.49', '0.00', NULL), -- order 16 line 5: 2 x Carrots 1kg
+(16, 6, 21, 1, '5.19', '0.00', NULL), -- order 16 line 6: 1 x 2 Percent Milk 2L
+(17, 1, 1, 4, '4.49', '0.00', NULL), -- order 17 line 1: 4 x Gala Apples
+(17, 2, 5, 3, '4.49', '0.00', NULL), -- order 17 line 2: 3 x Navel Oranges
+(17, 3, 3, 2, '1.99', '0.00', NULL), -- order 17 line 3: 2 x Cavendish Bananas
+(17, 4, 8, 2, '5.99', '0.00', NULL), -- order 17 line 4: 2 x Raspberries 170g
+(18, 1, 23, 2, '4.29', '0.00', NULL), -- order 18 line 1: 2 x Whipping Cream 473mL
+(18, 2, 16, 1, '6.49', '0.00', NULL), -- order 18 line 2: 1 x Organic Sourdough Loaf
+(18, 3, 12, 1, '2.49', '0.00', NULL), -- order 18 line 3: 1 x Carrots 1kg
+(19, 1, 38, 1, '3.99', '0.00', NULL), -- order 19 line 1: 1 x Dish Soap 740mL
+(19, 2, 40, 2, '8.99', '0.00', NULL), -- order 19 line 2: 2 x Paper Towels 6 Roll
+(19, 3, 41, 1, '5.99', '0.00', NULL), -- order 19 line 3: 1 x Facial Tissue 3 Box
+(19, 4, 44, 4, '1.99', '0.00', NULL), -- order 19 line 4: 4 x Black Beans 540mL
+(20, 1, 34, 2, '10.99', '0.00', NULL), -- order 20 line 1: 2 x Cheese Lasagna 1kg
+(20, 2, 35, 2, '9.49', '0.00', NULL), -- order 20 line 2: 2 x Chicken Pot Pie 2 Pack
+(20, 3, 29, 1, '5.99', '0.00', NULL), -- order 20 line 3: 1 x Sparkling Water 12 Pack
+(21, 1, 22, 2, '6.99', '1.68', 4), -- order 21 line 1: 2 x Organic Whole Milk 2L with promotion 4
+(21, 2, 24, 1, '8.99', '1.08', 4), -- order 21 line 2: 1 x Old Cheddar Cheese 400g with promotion 4
+(21, 3, 25, 2, '6.49', '1.56', 4), -- order 21 line 3: 2 x Greek Yogurt Plain 750g with promotion 4
+(21, 4, 16, 2, '6.49', '0.00', NULL), -- order 21 line 4: 2 x Organic Sourdough Loaf
+(21, 5, 20, 1, '7.49', '0.00', NULL), -- order 21 line 5: 1 x Organic Cinnamon Rolls 4 Pack
+(21, 6, 28, 1, '5.99', '0.00', NULL), -- order 21 line 6: 1 x Organic Apple Juice 1L
+(22, 1, 2, 3, '6.49', '0.00', NULL), -- order 22 line 1: 3 x Organic Gala Apples
+(22, 2, 10, 2, '5.99', '0.00', NULL), -- order 22 line 2: 2 x Organic Baby Spinach 312g
+(22, 3, 13, 2, '3.29', '0.00', NULL), -- order 22 line 3: 2 x Organic Carrots 1kg
+(22, 4, 22, 2, '6.99', '1.68', 4), -- order 22 line 4: 2 x Organic Whole Milk 2L with promotion 4
+(22, 5, 4, 1, '2.99', '0.00', NULL), -- order 22 line 5: 1 x Organic Bananas
+(23, 1, 21, 2, '5.19', '1.25', 4), -- order 23 line 1: 2 x 2 Percent Milk 2L with promotion 4
+(23, 2, 24, 1, '8.99', '1.08', 4), -- order 23 line 2: 1 x Old Cheddar Cheese 400g with promotion 4
+(23, 3, 34, 2, '10.99', '3.00', 5), -- order 23 line 3: 2 x Cheese Lasagna 1kg with promotion 5
+(23, 4, 35, 1, '9.49', '3.00', 5), -- order 23 line 4: 1 x Chicken Pot Pie 2 Pack with promotion 5
+(23, 5, 42, 3, '2.49', '0.60', 6), -- order 23 line 5: 3 x Spaghetti 500g with promotion 6
+(23, 6, 44, 3, '1.99', '0.48', 6), -- order 23 line 6: 3 x Black Beans 540mL with promotion 6
+(24, 1, 26, 1, '9.99', '1.20', 4), -- order 24 line 1: 1 x Parmigiano Reggiano 200g with promotion 4
+(24, 2, 42, 2, '2.49', '0.40', 6), -- order 24 line 2: 2 x Spaghetti 500g with promotion 6
+(24, 3, 44, 2, '1.99', '0.32', 6), -- order 24 line 3: 2 x Black Beans 540mL with promotion 6
+(24, 4, 31, 1, '14.99', '0.00', NULL), -- order 24 line 4: 1 x Organic Fair Trade Coffee Beans 340g
+(25, 1, 1, 2, '4.49', '0.00', NULL), -- order 25 line 1: 2 x Gala Apples
+(25, 2, 12, 1, '2.49', '0.00', NULL), -- order 25 line 2: 1 x Carrots 1kg
+(25, 3, 15, 1, '3.79', '0.00', NULL), -- order 25 line 3: 1 x Whole Wheat Bread
+(25, 4, 25, 2, '6.49', '1.56', 4), -- order 25 line 4: 2 x Greek Yogurt Plain 750g with promotion 4
+(25, 5, 31, 1, '14.99', '0.00', NULL), -- order 25 line 5: 1 x Organic Fair Trade Coffee Beans 340g
+(25, 6, 37, 2, '7.99', '3.00', 5), -- order 25 line 6: 2 x Organic Frozen Berry Mix 600g with promotion 5
+(26, 1, 5, 2, '4.99', '0.00', NULL), -- order 26 line 1: 2 x Navel Oranges
+(26, 2, 6, 1, '5.49', '0.00', NULL), -- order 26 line 2: 1 x Strawberries 454g
+(26, 3, 9, 1, '4.99', '0.00', NULL), -- order 26 line 3: 1 x Baby Spinach 312g
+(26, 4, 15, 2, '3.79', '0.00', NULL), -- order 26 line 4: 2 x Whole Wheat Bread
+(26, 5, 21, 2, '5.19', '1.25', 4), -- order 26 line 5: 2 x 2 Percent Milk 2L with promotion 4
+(26, 6, 34, 1, '10.99', '3.00', 5), -- order 26 line 6: 1 x Cheese Lasagna 1kg with promotion 5
+(26, 7, 40, 1, '8.99', '0.00', NULL), -- order 26 line 7: 1 x Paper Towels 6 Roll
+(27, 1, 30, 2, '12.99', '0.00', NULL), -- order 27 line 1: 2 x Ground Coffee Dark Roast 340g
+(27, 2, 18, 2, '5.99', '0.00', NULL), -- order 27 line 2: 2 x Butter Croissants 6 Pack
+(27, 3, 15, 1, '3.79', '0.00', NULL), -- order 27 line 3: 1 x Whole Wheat Bread
+(27, 4, 19, 1, '4.99', '0.00', NULL), -- order 27 line 4: 1 x Blueberry Muffins 4 Pack
+(28, 1, 17, 2, '2.99', '0.00', NULL), -- order 28 line 1: 2 x Baguette
+(28, 2, 15, 1, '3.79', '0.00', NULL), -- order 28 line 2: 1 x Whole Wheat Bread
+(28, 3, 25, 1, '6.49', '0.00', NULL), -- order 28 line 3: 1 x Greek Yogurt Plain 750g
+(29, 1, 36, 2, '3.29', '0.00', NULL), -- order 29 line 1: 2 x Frozen Peas 750g
+(29, 2, 35, 1, '9.49', '0.00', NULL), -- order 29 line 2: 1 x Chicken Pot Pie 2 Pack
+(29, 3, 27, 1, '5.99', '0.00', NULL), -- order 29 line 3: 1 x Orange Juice 1.75L
+(30, 1, 4, 2, '2.99', '0.00', NULL), -- order 30 line 1: 2 x Organic Bananas
+(30, 2, 22, 1, '6.99', '0.00', NULL); -- order 30 line 2: 1 x Organic Whole Milk 2L
+GO -- sends query to server
+
+-- 32 payments (two completed orders have a rejected attempt followed by an accepted one).
+INSERT INTO dbo.Payment (order_id, payment_method_id, amount, payment_date, payment_status, gateway_token, card_brand, card_last_four) -- add these rows to the Payment table
+VALUES -- one parenthesised row per record, each with a note on what it represents
+(1, 3, '46.82', '2026-01-14 10:25:00', 'Accepted', 'gw_0001_1', NULL, NULL), -- order 1: Accepted payment
+(2, 1, '41.26', '2026-01-27 17:43:00', 'Accepted', 'gw_0002_1', 'Visa', '1476'), -- order 2: Accepted payment
+(3, 1, '53.94', '2026-02-09 12:08:00', 'Accepted', 'gw_0003_1', 'Interac', '1368'), -- order 3: Accepted payment
+(4, 2, '35.90', '2026-02-20 19:33:00', 'Accepted', 'gw_0004_1', 'Visa', '2082'), -- order 4: Accepted payment
+(5, 1, '45.93', '2026-03-05 09:18:00', 'Accepted', 'gw_0005_1', 'Amex', '1837'), -- order 5: Accepted payment
+(6, 1, '31.60', '2026-03-22 14:53:00', 'Accepted', 'gw_0006_1', 'Amex', '2414'), -- order 6: Accepted payment
+(7, 5, '19.97', '2026-03-30 15:03:00', 'Rejected', 'gc_0007_1', NULL, NULL), -- order 7: Rejected payment
+(8, 5, '42.42', '2026-04-03 11:13:00', 'Accepted', 'gc_0008_1', NULL, NULL), -- order 8: Accepted payment
+(9, 1, '68.44', '2026-04-18 16:37:00', 'Rejected', 'gw_0009_1', 'Visa', '2775'), -- order 9: Rejected payment
+(9, 1, '68.44', '2026-04-18 16:41:00', 'Accepted', 'gw_0009_2', 'Mastercard', '2782'), -- order 9: Accepted payment (retry after a rejected attempt)
+(10, 2, '48.36', '2026-05-06 13:28:00', 'Accepted', 'gw_0010_1', 'Interac', '2119'), -- order 10: Accepted payment
+(11, 5, '54.58', '2026-05-14 20:08:00', 'Accepted', 'gc_0011_1', NULL, NULL), -- order 11: Accepted payment
+(12, 3, '51.91', '2026-05-29 08:48:00', 'Accepted', 'gw_0012_1', NULL, NULL), -- order 12: Accepted payment
+(13, 2, '51.81', '2026-06-10 18:23:00', 'Accepted', 'gw_0013_1', 'Amex', '3165'), -- order 13: Accepted payment
+(14, 2, '48.93', '2026-06-24 12:43:00', 'Accepted', 'gw_0014_1', 'Interac', '1687'), -- order 14: Accepted payment
+(15, 1, '45.92', '2026-07-08 10:33:00', 'Accepted', 'gw_0015_1', 'Interac', '2812'), -- order 15: Accepted payment
+(16, 4, '50.58', '2026-07-19 15:18:00', 'Accepted', 'gw_0016_1', NULL, NULL), -- order 16: Accepted payment
+(17, 1, '47.39', '2026-07-30 11:58:00', 'Accepted', 'gw_0017_1', 'Mastercard', '2596'), -- order 17: Accepted payment
+(18, 3, '17.56', '2026-08-05 12:33:00', 'Refunded', 'gw_0018_1', NULL, NULL), -- order 18: Refunded payment
+(19, 2, '35.92', '2026-08-13 17:08:00', 'Accepted', 'gw_0019_1', 'Mastercard', '3202'), -- order 19: Accepted payment
+(20, 5, '46.95', '2026-08-27 09:43:00', 'Accepted', 'gc_0020_1', NULL, NULL), -- order 20: Accepted payment
+(21, 1, '58.09', '2026-09-09 14:03:00', 'Accepted', 'gw_0021_1', 'Amex', '2849'), -- order 21: Accepted payment
+(22, 4, '53.32', '2026-09-23 18:32:00', 'Rejected', 'gw_0022_1', NULL, NULL), -- order 22: Rejected payment
+(22, 4, '53.32', '2026-09-23 18:36:00', 'Accepted', 'gw_0022_2', NULL, NULL), -- order 22: Accepted payment (retry after a rejected attempt)
+(23, 5, '54.87', '2026-10-06 12:18:00', 'Accepted', 'gc_0023_1', NULL, NULL), -- order 23: Accepted payment
+(24, 1, '32.02', '2026-10-20 10:08:00', 'Accepted', 'gw_0024_1', 'Mastercard', '3895'), -- order 24: Accepted payment
+(25, 1, '54.65', '2026-10-29 16:48:00', 'Accepted', 'gw_0025_1', 'Amex', '2417'), -- order 25: Accepted payment
+(26, 5, '54.15', '2026-11-05 13:23:00', 'Accepted', 'gc_0026_1', NULL, NULL), -- order 26: Accepted payment
+(27, 2, '46.74', '2026-11-12 19:13:00', 'Accepted', 'gw_0027_1', 'Mastercard', '2338'), -- order 27: Accepted payment
+(28, 2, '16.26', '2026-11-14 18:18:00', 'Pending', 'gw_0028_1', 'Interac', '4285'), -- order 28: Pending payment
+(29, 4, '22.06', '2026-11-18 20:43:00', 'Rejected', 'gw_0029_1', NULL, NULL), -- order 29: Rejected payment
+(30, 4, '12.97', '2026-11-20 09:08:00', 'Pending', 'gw_0030_1', NULL, NULL); -- order 30: Pending payment
+GO -- sends query to server
+
+-- Quick sanity check: row count of every table after the Phase 6 load.
+SELECT 'Category' AS table_name, COUNT(*) AS row_count FROM dbo.Category -- categories loaded
+UNION ALL SELECT 'Subcategory', COUNT(*) FROM dbo.Subcategory -- Subcategory rows loaded
+UNION ALL SELECT 'Brand', COUNT(*) FROM dbo.Brand -- Brand rows loaded
+UNION ALL SELECT 'Unit_Of_Measure', COUNT(*) FROM dbo.Unit_Of_Measure -- Unit_Of_Measure rows loaded
+UNION ALL SELECT 'Country', COUNT(*) FROM dbo.Country -- Country rows loaded
+UNION ALL SELECT 'Organic_Certification', COUNT(*) FROM dbo.Organic_Certification -- Organic_Certification rows loaded
+UNION ALL SELECT 'Product', COUNT(*) FROM dbo.Product -- Product rows loaded
+UNION ALL SELECT 'Supplier', COUNT(*) FROM dbo.Supplier -- Supplier rows loaded
+UNION ALL SELECT 'Supplier_Product', COUNT(*) FROM dbo.Supplier_Product -- Supplier_Product rows loaded
+UNION ALL SELECT 'Promotion', COUNT(*) FROM dbo.Promotion -- Promotion rows loaded
+UNION ALL SELECT 'Product_Promotion', COUNT(*) FROM dbo.Product_Promotion -- Product_Promotion rows loaded
+UNION ALL SELECT 'Product_Price_History', COUNT(*) FROM dbo.Product_Price_History -- Product_Price_History rows loaded
+UNION ALL SELECT 'Inventory', COUNT(*) FROM dbo.Inventory -- Inventory rows loaded
+UNION ALL SELECT 'Customer', COUNT(*) FROM dbo.Customer -- Customer rows loaded
+UNION ALL SELECT 'Customer_Address', COUNT(*) FROM dbo.Customer_Address -- Customer_Address rows loaded
+UNION ALL SELECT 'Customer_Order', COUNT(*) FROM dbo.Customer_Order -- Customer_Order rows loaded
+UNION ALL SELECT 'Order_Item', COUNT(*) FROM dbo.Order_Item -- Order_Item rows loaded
+UNION ALL SELECT 'Payment_Method', COUNT(*) FROM dbo.Payment_Method -- Payment_Method rows loaded
+UNION ALL SELECT 'Payment', COUNT(*) FROM dbo.Payment; -- Payment rows loaded
+GO -- sends query to server
+    
 -- Six views provide product, pricing, inventory, sales and management information.
 CREATE VIEW dbo.vw_ProductDetails AS -- creates the product details view
 SELECT p.product_id,p.product_name,p.sku,p.is_organic,p.is_active, -- product columns

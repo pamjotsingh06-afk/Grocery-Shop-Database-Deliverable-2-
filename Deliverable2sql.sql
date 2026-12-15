@@ -238,7 +238,255 @@ CREATE TABLE dbo.Inventory (
 );
 GO -- sends query to server
 
+
+--pase 3
+/*
+/*
+Sorry diddin't knew where to put this. 
+GROCERY_ORDER_RAW(
+OrderID, OrderDate, OrderStatus,
+CustomerID, CustomerFirstName, CustomerLastName, CustomerEmail,
+AddressID, AddressType, Street, City, PostalCode,
+ProductID, ProductName, BrandID, BrandName,
+SubcategoryID, SubcategoryName, CategoryID, CategoryName,
+SupplierID, SupplierName, SupplierProductCode,
+UnitID, UnitName, IsOrganic,
+CertificationID, CertificationBody, CertificationExpiryDate,
+OriginCountryID, OriginCountryName,
+Quantity, UnitPrice, DiscountAmount,
+PromotionID, PromotionName, PromotionStartDate, PromotionEndDate,
+PaymentID, PaymentMethod, PaymentAmount
+)
+
+-1  If I had to pick a key from the raw table it will be a composit key
+(OrderID, ProductID). Because it says ProductID appears at
+most once within an OrderID. So there can never be the sane pair. 
+Alone they wont works because one order can have many product and one product
+can be in the many orders. And they both hold info about other stuff.
+For exemple with orderId we can get data about customers detail ect.
+
+2- Twelve important functional dependencies using dependency notation.
+(OrderID, ProductID) → Quantity, UnitPrice, DiscountAmount, PromotionID
+OrderID → OrderDate, OrderStatus, CustomerID, AddressID, PaymentID
+CustomerID → CustomerFirstName, CustomerLastName, CustomerEmail
+(CustomerID, AddressID) → AddressType, Street, City, PostalCode
+PaymentID → PaymentMethod, PaymentAmount
+ProductID → ProductName, IsOrganic, BrandID, SubcategoryID, UnitID, OriginCountryID, CertificationID, SupplierID, SupplierProductCode
+
+3- update anomaly occurs when the same data is repeated on multiple rows and
+updating one without updating every one creates inconsitency and creates confilcts
+in this table if one customer 25 places 60 orders and changes her email 
+we will have to update all the 60 row if we miss one then the same personne will have
+two different emails. This is dangerous because the database's data becaum unrelible.
+Another explem of this can be with categoryName for the products if they change the dairy to dairy and eggs
+then we will have to update all the one that wher in the dairy category and if 
+we miss one it's the same problem.
+
+insertion anomaly is when we can't add a new record because we 
+are missing unrelated data that is required.
+we can not had a new product without it have any sell do to the composit key
+if we make a new deal with somone we wont be able to add them because there is no
+orderID.  We also can't add a new supplier without having a is product on a order.
+
+deleting anomaly is when we delete one thing it will delete somthing else that is
+not rely related to it. 
+If we have a new product with only one order and it gor canceled then
+all the new info about that product is gone.If a customer just order once and it
+got canceled then we loos the customer has well.
+
+4-In the first normalization we have to make sure atomicity wiche mean one cell
+has only hold one value. And repeating Group is when we use multiple row to
+store one fact. 
+The raw so far is alredy in 1nf becaus of the assumptions every cell only has one 
+value inside so every column has atomic values and no repeating groups.
+
+5- Partial dependencies happend with composit keys when a non key column dpends on the 
+only part of that primary key instead of the whole key. 2nf requires every non-key
+attribute to depend on the whole key.
+Partial dependencies ; OrderID → OrderDate, OrderStatus, CustomerID, CustomerFirstName, CustomerLastName, CustomerEmail ect...
+                       ProductID → SubcategoryID, SubcategoryName, CategoryID, CategoryName, BrandID, BrandName,ProductName, IsOrganic ect...  
+Since the non-key values depends on thos pk whe will devide them into three table 
+then all the non-key column will only depend on there pk respecting the 2nf
+It will be ;
+CUSTOMER_ORDER(OrderID(pk), OrderDate, OrderStatus, CustomerID, CustomerFirstName, CustomerLastName, CustomerEmail, AddressID, AddressType, Street, City, PostalCode, PaymentID, PaymentMethod, PaymentAmount)
+
+PRODUCT(ProductID(pk), ProductName, IsOrganic, BrandID, BrandName, SubcategoryID, SubcategoryName, CategoryID, CategoryName, SupplierID, SupplierName, SupplierProductCode, UnitID, UnitName, CertificationID, CertificationBody, CertificationExpiryDate, OriginCountryID, OriginCountryName)
+
+ORDER_LINE(OrderID(pk), ProductID(pk)), Quantity, UnitPrice, DiscountAmount, PromotionID, PromotionName, PromotionStartDate, PromotionEndDate)
+
+-6Transitive dependencies occurs when a non=key column determines another non-key
+column, creating a inderect chain of dependency from the pk
+The reson why this is bad it's because when we create some stuff we still need
+info about unrelated info and there can repeated data.
+The customer's details depend on the customerId not on the orderID directly
+the address detail depend on the the composit key of the customerId and addressId
+not on the orderId directly
+Payment details depent on paymentId
+
+brand name depend on the brandID not the productId direclty
+subcategoryName depend on the subcatId not on the productId direclty
+ProductID → SubcategoryID → CategoryID → CategoryName
+ProductID → SupplierID → SupplierName
+ProductID → UnitID → UnitName
+ProductID → CertificationID → CertificationBody, CertificationExpiryDate
+ProductID → OriginCountryID → OriginCountryName
+So what do we do we split them into small tables.
+2NF relation	Split into
+CUSTOMER_ORDER	CUSTOMER_ORDER, CUSTOMER, CUSTOMER_ADDRESS, PAYMENT
+PRODUCT	        PRODUCT, BRAND, SUBCATEGORY, CATEGORY, SUPPLIER, UNIT_OF_MEASURE, CERTIFICATION, COUNTRY
+ORDER_LINE	    ORDER_LINE, PROMOTION
+
+7- Under this commend there are the final relation and all the table.
+if there is just one pk the column depend only on the pk and nothing else but 
+the pk cuz there is nothing else to depend on. If there was they were move to another
+table. The composite key table will have there how comments. All the row depend on the key
+alone.
+
+8- The main difference is that we have more table because we have the actual
+senorio and we have the Product_Price_History table, inventory table, payment_method
+I think we sould make the addres add a new junction table cuz I did not think 
+about the fact that custmoers can have more then one address and 1 address can have
+more then one customers. But I am not sure how that will work.
+
+*/
+
+--Normaling into sub tables 
+--
+
+CREATE DATABASE GROCERY_ORDER_RAW;
+USE GROCERY_ORDER_RAW;
+
+CREATE TABLE CATEGORY (
+    CategoryID    INT          NOT NULL,
+    CategoryName  VARCHAR(100) NOT NULL,
+    PRIMARY KEY (CategoryID) --pk 
+);
+
+CREATE TABLE BRAND (
+    BrandID    INT          NOT NULL,
+    BrandName  VARCHAR(100) NOT NULL,
+    PRIMARY KEY (BrandID)--pk 
+);
+
+CREATE TABLE SUPPLIER (
+    SupplierID    INT          NOT NULL,
+    SupplierName  VARCHAR(150) NOT NULL,
+    PRIMARY KEY (SupplierID)--pk 
+);
+
+CREATE TABLE UNIT_OF_MEASURE (
+    UnitID    INT         NOT NULL,
+    UnitName  VARCHAR(50) NOT NULL,
+    PRIMARY KEY (UnitID)--pk 
+);
+
+CREATE TABLE COUNTRY (
+    OriginCountryID    INT          NOT NULL,
+    OriginCountryName  VARCHAR(100) NOT NULL,
+    PRIMARY KEY (OriginCountryID)--pk 
+);
+
+CREATE TABLE CERTIFICATION (
+    CertificationID          INT          NOT NULL,
+    CertificationBody        VARCHAR(100) NOT NULL,
+    CertificationExpiryDate  DATE         NOT NULL,
+    PRIMARY KEY (CertificationID)--pk 
+);
+
+CREATE TABLE PROMOTION (
+    PromotionID         INT          NOT NULL,
+    PromotionName       VARCHAR(100) NOT NULL,
+    PromotionStartDate  DATE         NOT NULL,
+    PromotionEndDate    DATE         NOT NULL,
+    PRIMARY KEY (PromotionID)--pk 
+);
+
+CREATE TABLE CUSTOMER (
+    CustomerID         INT          NOT NULL, --addresses where moved to another table
+    CustomerFirstName  VARCHAR(50)  NOT NULL,
+    CustomerLastName   VARCHAR(50)  NOT NULL,
+    CustomerEmail      VARCHAR(150) NOT NULL,
+    PRIMARY KEY (CustomerID)--pk 
+);
+
+CREATE TABLE PAYMENT (
+    PaymentID      INT           NOT NULL,
+    PaymentMethod  VARCHAR(50)   NOT NULL,
+    PaymentAmount  DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (PaymentID)--pk 
+);
+
+CREATE TABLE SUBCATEGORY (
+    SubcategoryID    INT          NOT NULL,
+    SubcategoryName  VARCHAR(100) NOT NULL,
+    CategoryID       INT          NOT NULL,
+    PRIMARY KEY (SubcategoryID),--pk 
+    FOREIGN KEY (CategoryID) REFERENCES CATEGORY (CategoryID)
+);
+
+CREATE TABLE CUSTOMER_ADDRESS (
+    CustomerID   INT          NOT NULL,
+    AddressID    INT          NOT NULL,
+    AddressType  VARCHAR(20)  NOT NULL,
+    Street       VARCHAR(150) NOT NULL,
+    City         VARCHAR(80)  NOT NULL,
+    PostalCode   VARCHAR(10)  NOT NULL,
+    PRIMARY KEY (CustomerID, AddressID),--pk 
+    FOREIGN KEY (CustomerID) REFERENCES CUSTOMER (CustomerID)
+);
+
+CREATE TABLE PRODUCT (
+    ProductID            INT          NOT NULL,
+    ProductName          VARCHAR(150) NOT NULL,
+    IsOrganic            BIT          NOT NULL,
+    SubcategoryID        INT          NOT NULL,
+    UnitID               INT          NOT NULL,
+    OriginCountryID      INT          NOT NULL,
+    SupplierID           INT          NOT NULL,
+    SupplierProductCode  VARCHAR(50)  NOT NULL,
+    BrandID              INT          NULL,
+    CertificationID      INT          NULL,
+    PRIMARY KEY (ProductID),--pk 
+    FOREIGN KEY (SubcategoryID)   REFERENCES SUBCATEGORY (SubcategoryID),
+    FOREIGN KEY (UnitID)          REFERENCES UNIT_OF_MEASURE (UnitID),
+    FOREIGN KEY (OriginCountryID) REFERENCES COUNTRY (OriginCountryID),
+    FOREIGN KEY (SupplierID)      REFERENCES SUPPLIER (SupplierID),
+    FOREIGN KEY (BrandID)         REFERENCES BRAND (BrandID),
+    FOREIGN KEY (CertificationID) REFERENCES CERTIFICATION (CertificationID)
+);
+
+CREATE TABLE CUSTOMER_ORDER (
+    OrderID      INT         NOT NULL,
+    OrderDate    DATETIME    NOT NULL,
+    OrderStatus  VARCHAR(20) NOT NULL,
+    CustomerID   INT         NOT NULL,
+    AddressID    INT         NOT NULL,
+    PaymentID    INT         NOT NULL,
+    PRIMARY KEY (OrderID),--pk 
+    FOREIGN KEY (CustomerID) REFERENCES CUSTOMER (CustomerID),
+    FOREIGN KEY (CustomerID, AddressID)
+        REFERENCES CUSTOMER_ADDRESS (CustomerID, AddressID),
+    FOREIGN KEY (PaymentID) REFERENCES PAYMENT (PaymentID)
+);
+
+CREATE TABLE ORDER_LINE (
+    OrderID         INT           NOT NULL,--non of the column depend on other so no-key column can't depent on other no-key columns
+    ProductID       INT           NOT NULL,--the all descripe somthing differently on there own
+    Quantity        DECIMAL(10,3) NOT NULL,
+    UnitPrice       DECIMAL(10,2) NOT NULL,
+    DiscountAmount  DECIMAL(10,2) NOT NULL DEFAULT 0,
+    PromotionID     INT           NULL,
+    PRIMARY KEY (OrderID, ProductID),--all the values will need bothe of them to find the rest. Because alon thes pk dont have any info about the other columns
+    FOREIGN KEY (OrderID)     REFERENCES CUSTOMER_ORDER (OrderID),
+    FOREIGN KEY (ProductID)   REFERENCES PRODUCT (ProductID),
+    FOREIGN KEY (PromotionID) REFERENCES PROMOTION (PromotionID)
+);
+
+
+*/
+
 -- Phase 6 below
+
 
 -- 8 categories (top of the Category > Subcategory hierarchy).
 INSERT INTO dbo.Category (category_name) -- add these rows to the Category table

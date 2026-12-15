@@ -1992,3 +1992,21 @@ EXEC sp_helpindex 'dbo.Order_Item';
 GO -- sends query to server
 
 
+--check to see 6 nonclustered
+SELECT
+    t.name AS Table_Name,
+    i.name AS Index_Name,
+    i.type_desc AS Index_Type
+FROM sys.indexes i
+INNER JOIN sys.tables t
+    ON i.object_id = t.object_id
+WHERE i.name IN
+(
+    'IX_Product_Subcategory_Active',
+    'IX_SupplierProduct_Product_Supplier',
+    'IX_Order_Customer_Status_Date',
+    'IX_OrderItem_Product_Order',
+    'IX_PriceHistory_Current',
+    'IX_Inventory_Reorder'
+)
+ORDER BY t.name;

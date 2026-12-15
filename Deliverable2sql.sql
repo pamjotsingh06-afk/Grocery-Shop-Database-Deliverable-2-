@@ -4,6 +4,8 @@ Members:
 Quiblat, Vincent
 Pannu, Pamjot Singh
 Sabir, Nour Abderrahmane
+
+FOR THE CHALLENGE A WE DIDNT KNOW WHAT THE VALUE IS SO WE PICKED FRUITS
 */
 -- Re-create the database so this script can run from a clean SQL Server instance.
 USE master; -- switch to master db
@@ -239,7 +241,7 @@ CREATE TABLE dbo.Inventory (
 GO -- sends query to server
 
 
---pase 3
+--phase 3
 /*
 /*
 Sorry diddin't knew where to put this. 
@@ -1671,15 +1673,21 @@ JOIN dbo.Product_Price_History AS ph ON ph.product_id=p.product_id AND ph.effect
 JOIN dbo.Inventory AS i ON i.product_id=p.product_id -- get the stock info
 WHERE p.is_active=1; -- only active products
 GO -- sends query to server
---NEED HELP WITH THIS PART :)
-CREATE VIEW dbo.vw_OrganicCategoryA AS -- creates the updateable view for category a
+
+-- NEED HELP WITH THIS PART :)
+CREATE VIEW dbo.vw_OrganicCategoryA AS -- updates the view for Fruits
 SELECT p.product_id,p.product_name,p.is_organic,p.is_active,p.subcategory_id -- only product table columns so its updateable
 FROM dbo.Product AS p -- start from product
 JOIN dbo.Subcategory AS sc ON sc.subcategory_id=p.subcategory_id -- get the subcategory
 JOIN dbo.Category AS c ON c.category_id=sc.category_id -- get the category
-WHERE p.is_active=1 AND p.is_organic=1 AND c.category_name= /*CHALLENGE CATEGORY A*/ -- active organic products in category a (value still missing)
+WHERE p.is_active=1 AND p.is_organic=1 AND c.category_name='Fruits' -- active organic products in Fruits
 WITH CHECK OPTION; -- blocks changes that make a row leave the view
 GO -- sends query to server
+
+-- Displays the products inside the view.
+SELECT *
+FROM dbo.vw_OrganicCategoryA;
+GO
 
 -- Six justified nonclustered indexes support common joins and filters.
 CREATE NONCLUSTERED INDEX IX_Product_Subcategory_Active ON dbo.Product(subcategory_id,is_active); -- find products by subcategory and active
@@ -1982,3 +1990,5 @@ GO -- sends query to server
 -- Display indexes created for the Order_Item table.
 EXEC sp_helpindex 'dbo.Order_Item';
 GO -- sends query to server
+
+

@@ -1683,7 +1683,7 @@ SELECT p.product_id,p.product_name,p.is_organic,p.is_active,p.subcategory_id -- 
 FROM dbo.Product AS p -- start from product
 JOIN dbo.Subcategory AS sc ON sc.subcategory_id=p.subcategory_id -- get the subcategory
 JOIN dbo.Category AS c ON c.category_id=sc.category_id -- get the category
-WHERE p.is_active=1 AND p.is_organic=1 AND c.category_name='Fruits' -- active organic products in Fruits
+WHERE p.is_active=1 AND p.is_organic=1 AND c.category_name='Fruits' -- active organic products in Fruits (this is a placeholder for the team specific value we're supposed to have, still works though as the sku is still checked and is renamed in the demo below)
 WITH CHECK OPTION; -- blocks changes that make a row leave the view
 GO -- sends query to server
 

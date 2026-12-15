@@ -5,7 +5,7 @@ Quiblat, Vincent
 Pannu, Pamjot Singh
 Sabir, Nour Abderrahmane
 
-FOR THE CHALLENGE A WE DIDNT KNOW WHAT THE VALUE IS SO WE PICKED FRUITS
+team specific values were replaced with placeholders
 */
 -- Re-create the database so this script can run from a clean SQL Server instance.
 USE master; -- switch to master db
@@ -155,14 +155,18 @@ CREATE TABLE dbo.Customer_Address (
     CONSTRAINT CK_Address_Type CHECK (address_type IN ('Home','Work','Other')) -- only these types allowed
 );
 GO -- sends query to server
+
+CREATE SEQUENCE dbo.OrderReferenceSequence AS INT START WITH 10001 INCREMENT BY 1; -- first reference is 10001 and each next one adds 1
 -- CUSTOMER_ORDER records a customer's order and its shipping address.
 CREATE TABLE dbo.Customer_Order (
     order_id INT IDENTITY(1,1) CONSTRAINT PK_Customer_Order PRIMARY KEY, -- auto number primary key
+    order_reference INT NOT NULL CONSTRAINT DF_Order_Reference DEFAULT (NEXT VALUE FOR dbo.OrderReferenceSequence), -- customer facing reference number filled by the sequence on every insert
     customer_id INT NOT NULL, -- required link to customer
     shipping_address_id INT NOT NULL, -- required link to shipping address
     order_date DATETIME2 NOT NULL CONSTRAINT DF_Order_Date DEFAULT (SYSDATETIME()), -- defaults to now
     order_status VARCHAR(20) NOT NULL, -- status of the order
     total_amount DECIMAL(10,2) NOT NULL, -- order total
+    CONSTRAINT UQ_Order_Reference UNIQUE (order_reference), -- two orders can never share a reference number
     CONSTRAINT FK_Order_Customer FOREIGN KEY (customer_id) REFERENCES dbo.Customer(customer_id), -- fk to customer
     CONSTRAINT FK_Order_Address FOREIGN KEY (shipping_address_id) REFERENCES dbo.Customer_Address(address_id), -- fk to address
     CONSTRAINT CK_Order_Status CHECK (order_status IN ('Pending','Completed','Cancelled','Unpaid')), -- only these statuses allowed
@@ -1674,7 +1678,6 @@ JOIN dbo.Inventory AS i ON i.product_id=p.product_id -- get the stock info
 WHERE p.is_active=1; -- only active products
 GO -- sends query to server
 
--- NEED HELP WITH THIS PART :)
 CREATE VIEW dbo.vw_OrganicCategoryA AS -- updates the view for Fruits
 SELECT p.product_id,p.product_name,p.is_organic,p.is_active,p.subcategory_id -- only product table columns so its updateable
 FROM dbo.Product AS p -- start from product
@@ -1685,9 +1688,40 @@ WITH CHECK OPTION; -- blocks changes that make a row leave the view
 GO -- sends query to server
 
 -- Displays the products inside the view.
-SELECT *
-FROM dbo.vw_OrganicCategoryA;
+SELECT * -- every column the view exposes
+FROM dbo.vw_OrganicCategoryA; -- read through the view not the base table
 GO
+
+-- view demo accepted update: rename an organic fruit through the view, the row still fits the view filter
+UPDATE dbo.vw_OrganicCategoryA -- modify through the view, the change lands in product
+SET product_name = 'Organic Gala Apples 1.36kg' -- only a product column changes, row stays organic active and in fruits
+WHERE product_name = 'Organic Gala Apples'; -- target one row by its current name
+GO -- sends query to server
+
+-- view demo check: prove the accepted change reached the base table
+SELECT product_id, product_name, sku, is_organic, is_active -- base table columns
+FROM dbo.Product -- read the base table directly
+WHERE sku = 'FRU-002'; -- the organic gala apples, sku is unique
+GO -- sends query to server
+
+-- view demo restore: put the original name back before continuing
+UPDATE dbo.vw_OrganicCategoryA -- modify through the view again
+SET product_name = 'Organic Gala Apples' -- original name restored
+WHERE product_name = 'Organic Gala Apples 1.36kg'; -- the row changed above
+GO -- sends query to server
+
+-- view demo rejected update: is_organic = 0 would make the row leave the view so with check option rejects it
+UPDATE dbo.vw_OrganicCategoryA -- modify through the view
+SET is_organic = 0 -- row would no longer satisfy p.is_organic=1 in the view where clause
+WHERE product_name = 'Organic Gala Apples'; -- same row as before, expect error 550
+GO -- sends query to server
+
+-- view demo final check: nothing changed after the rejected update and the restore worked
+SELECT product_id, product_name, is_organic, is_active -- columns to compare
+FROM dbo.vw_OrganicCategoryA -- row must still be visible so it is still organic
+ORDER BY product_id; -- fixed order for the screenshot
+GO -- sends query to server
+
 
 -- Six justified nonclustered indexes support common joins and filters.
 CREATE NONCLUSTERED INDEX IX_Product_Subcategory_Active ON dbo.Product(subcategory_id,is_active); -- find products by subcategory and active
@@ -1701,306 +1735,89 @@ GO -- sends query to server
 DROP INDEX IX_Order_Customer_Status_Date ON dbo.Customer_Order; -- deletes the order index
 CREATE NONCLUSTERED INDEX IX_Order_Customer_Status_Date ON dbo.Customer_Order(customer_id,order_status,order_date); -- recreates it the same way
 GO -- sends query to server
--- A sequence generates meaningful order reference numbers for a separate audit/reference use.
-CREATE SEQUENCE dbo.OrderReferenceSequence AS INT START WITH 10001 INCREMENT BY 1;
-GO -- sends query to server
-
--- INSERT
-
---IM NOT SURE IF ITS INDIVIDIAL THING OR ITS 6 SEPARATE INSERT
-
-/*
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES
-('Peter', 'Parker', 'peter.parker@something.ca', '98385295643'),
-('Tony', 'Stark', 'tony.stark@something.ca', '9472384942'),
-('Bruce', 'Banner', 'bruce.banner@something.ca', '0482649274'),
-('Natasha', 'Romanoff', 'natasha.romanoff@something.com', '84762934739'),
-('Steve', 'Rogers', 'steve.rogers@something.com', '25429234822'),
-('Wanda', 'Maximoff', 'wanda.maximoff@something.com', '42420258722');
-GO
-*/
-
--- Insert Peter Parker.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Peter', 'Parker', 'peter.parker@something.ca', '98385295643');
-GO -- sends query to server
-
--- Insert Tony Stark.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Tony', 'Stark', 'tony.stark@something.ca', '9472384942');
-GO -- sends query to server
-
--- Insert Bruce Banner.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Bruce', 'Banner', 'bruce.banner@something.ca', '0482649274');
-GO -- sends query to server
-
--- Insert Natasha Romanoff.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Natasha', 'Romanoff', 'natasha.romanoff@something.com', '84762934739');
-GO -- sends query to server
-
--- Insert Steve Rogers.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Steve', 'Rogers', 'steve.rogers@something.com', '25429234822');
-GO -- sends query to server
-
--- Insert Wanda Maximoff.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Wanda', 'Maximoff', 'wanda.maximoff@something.com', '42420258722');
-GO -- sends query to server
-
-
-
---UPDATE
-
--- Update Peter Parker's phone number.
-UPDATE dbo.Customer
-SET phone = '98385295644'
-WHERE email = 'peter.parker@something.ca';
-GO -- sends query to server
-
--- Update Tony Stark's phone number.
-UPDATE dbo.Customer
-SET phone = '9472384943'
-WHERE email = 'tony.stark@something.ca';
-GO -- sends query to server
-
--- Update Bruce Banner's phone number.
-UPDATE dbo.Customer
-SET phone = '0482649275'
-WHERE email = 'bruce.banner@something.ca';
-GO -- sends query to server
-
--- Update Natasha Romanoff's phone number.
-UPDATE dbo.Customer
-SET phone = '84762934740'
-WHERE email = 'natasha.romanoff@something.com';
-GO -- sends query to server
-
--- Update Steve Rogers' phone number.
-UPDATE dbo.Customer
-SET phone = '25429234823'
-WHERE email = 'steve.rogers@something.com';
-GO -- sends query to server
-
--- Update Wanda Maximoff's phone number.
-UPDATE dbo.Customer
-SET phone = '42420258723'
-WHERE email = 'wanda.maximoff@something.com';
-GO -- sends query to server
-
-
---DELETE
-
-
--- Delete Peter Parker.
-DELETE FROM dbo.Customer
-WHERE email = 'peter.parker@something.ca';
-GO -- sends query to server
-
--- Delete Tony Stark.
-DELETE FROM dbo.Customer
-WHERE email = 'tony.stark@something.ca';
-GO -- sends query to server
-
--- Delete Bruce Banner.
-DELETE FROM dbo.Customer
-WHERE email = 'bruce.banner@something.ca';
-GO -- sends query to server
-
--- Delete Natasha Romanoff.
-DELETE FROM dbo.Customer
-WHERE email = 'natasha.romanoff@something.com';
-GO -- sends query to server
-
--- Try to delete a category that has subcategories.
--- This should fail because Subcategory references Category.
-DELETE FROM dbo.Category
-WHERE category_id = (
-    SELECT TOP 1 category_id
-    FROM dbo.Subcategory
-);
-GO -- sends query to server
-
--- Try to delete a product that appears in an order.
--- This should fail because Order_Item references Product.
-DELETE FROM dbo.Product
-WHERE product_id = (
-    SELECT TOP 1 product_id
-    FROM dbo.Order_Item
-);
-GO -- sends query to server
-
-
--- TRANSACTION 1: COMMIT
--- Display the customer before the transaction.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'thor.commit@groceryshop.test';
-GO -- sends query to server
-
--- Start the transaction.
-BEGIN TRANSACTION;
-
--- Insert a new customer.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Thor', 'Odinson', 'thor.commit@groceryshop.test', '5145553001');
-
--- Display the customer before committing.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'thor.commit@groceryshop.test';
-
--- Save the transaction permanently.
-COMMIT TRANSACTION;
-GO -- sends query to server
-
--- Display the customer after committing.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'thor.commit@groceryshop.test';
-GO -- sends query to server
-
-
--- TRANSACTION 2: ROLLBACK
--- Display the customer before the transaction.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'Loki.rollback@groceryshop.test';
-GO -- sends query to server
-
--- Start the transaction.
-BEGIN TRANSACTION;
-
--- Insert a new customer.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Loki', 'Laufeyson', 'Loki.rollback@groceryshop.test', '5145553002');
-
--- Display the customer before rollback.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'Loki.rollback@groceryshop.test';
-
--- Cancel the transaction.
-ROLLBACK TRANSACTION;
-GO -- sends query to server
-
--- Display the customer after rollback.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'Loki.rollback@groceryshop.test';
-GO -- sends query to server
-
-
--- TRANSACTION 3: SAVEPOINT
--- Display the customer before the transaction.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'clint.savepoint@groceryshop.test';
-GO -- sends query to server
-
--- Start the transaction.
-BEGIN TRANSACTION;
-
--- Insert a new customer.
-INSERT INTO dbo.Customer (first_name, last_name, email, phone)
-VALUES ('Clint', 'Barton', 'clint.savepoint@groceryshop.test', '5145553003');
-
--- Create a savepoint.
-SAVE TRANSACTION CustomerSavepoint;
-
--- Update the customer's phone number.
-UPDATE dbo.Customer
-SET phone = '5145553999'
-WHERE email = 'clint.savepoint@groceryshop.test';
-
--- Display the updated phone number.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'clint.savepoint@groceryshop.test';
-
--- Undo the update by returning to the savepoint.
-ROLLBACK TRANSACTION CustomerSavepoint;
-
--- Display the phone number after the savepoint rollback.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'clint.savepoint@groceryshop.test';
-
--- Commit the remaining transaction.
-COMMIT TRANSACTION;
-GO -- sends query to server
-
--- Display the final customer record.
-SELECT *
-FROM dbo.Customer
-WHERE email = 'clint.savepoint@groceryshop.test';
-GO -- sends query to server
 
 -- TEST
 
 --VIEWS
 
 -- Display product details.
-SELECT * FROM dbo.vw_ProductDetails;
+SELECT * FROM dbo.vw_ProductDetails; -- read every row of the product details view
 GO -- sends query to server
 
 -- Display current product prices.
-SELECT * FROM dbo.vw_CurrentProductPrice;
+SELECT * FROM dbo.vw_CurrentProductPrice; -- read the current price view
 GO -- sends query to server
 
 -- Display active products.
-SELECT * FROM dbo.vw_ActiveProducts;
+SELECT * FROM dbo.vw_ActiveProducts; -- read the active products view
 GO -- sends query to server
 
 -- Display sales by category.
-SELECT * FROM dbo.vw_CategorySales;
+SELECT * FROM dbo.vw_CategorySales; -- read one summary row per category
 GO -- sends query to server
 
 -- Display the management reorder report.
-SELECT * FROM dbo.vw_ManagementReorderReport;
+SELECT * FROM dbo.vw_ManagementReorderReport; -- read the reorder report for active products
 GO -- sends query to server
 
 -- Display organic products from Challenge A.
-SELECT * FROM dbo.vw_OrganicCategoryA;
+SELECT * FROM dbo.vw_OrganicCategoryA; -- read active organic fruits, name must be back to the original
 GO -- sends query to server
 
 --SEQUENCE
 
 -- Generate the next order reference number.
-SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceNumber;
+SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceNumber; -- takes the next number, it is used up
 GO -- sends query to server
 
 -- Generate another order reference number.
-SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceNumber;
+SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceNumber; -- takes the following number
+GO -- sends query to server
+
+-- show the reference numbers the sequence filled into customer_order
+SELECT order_id, order_reference, order_status -- order id next to its reference
+FROM dbo.Customer_Order -- table whose default calls next value for
+ORDER BY order_id; -- references should rise with the order ids
+GO -- sends query to server
+
+-- alter sequence: restart numbering at 20001 as a new reference range
+ALTER SEQUENCE dbo.OrderReferenceSequence RESTART WITH 20001 INCREMENT BY 1; -- next number is 20001, no clash since existing ones are lower
+GO -- sends query to server
+
+-- next value after the alter, must be 20001
+SELECT NEXT VALUE FOR dbo.OrderReferenceSequence AS OrderReferenceAfterAlter; -- proves the restart worked
+GO -- sends query to server
+
+-- sequence settings stored by sql server
+SELECT name, start_value, increment, current_value -- definition and last number handed out
+FROM sys.sequences -- catalog view listing sequences
+WHERE name = 'OrderReferenceSequence'; -- only our sequence
 GO -- sends query to server
 
 --INDEXE
 
 -- Display indexes created for the Product table.
-EXEC sp_helpindex 'dbo.Product';
+EXEC sp_helpindex 'dbo.Product'; -- list the indexes and key columns on product
 GO -- sends query to server
 
 -- Display indexes created for the Customer_Order table.
-EXEC sp_helpindex 'dbo.Customer_Order';
+EXEC sp_helpindex 'dbo.Customer_Order'; -- list the indexes and key columns on customer_order
 GO -- sends query to server
 
 -- Display indexes created for the Order_Item table.
-EXEC sp_helpindex 'dbo.Order_Item';
+EXEC sp_helpindex 'dbo.Order_Item'; -- list the indexes and key columns on order_item
 GO -- sends query to server
 
 
 --check to see 6 nonclustered
-SELECT
-    t.name AS Table_Name,
-    i.name AS Index_Name,
-    i.type_desc AS Index_Type
-FROM sys.indexes i
-INNER JOIN sys.tables t
-    ON i.object_id = t.object_id
-WHERE i.name IN
+SELECT -- start of the index check
+    t.name AS Table_Name, -- table that owns the index
+    i.name AS Index_Name, -- index name
+    i.type_desc AS Index_Type -- clustered or nonclustered
+FROM sys.indexes i -- catalog view of every index
+INNER JOIN sys.tables t -- join to the tables to get table names
+    ON i.object_id = t.object_id -- match each index to its table
+WHERE i.name IN -- keep only our six nonclustered indexes
 (
     'IX_Product_Subcategory_Active',
     'IX_SupplierProduct_Product_Supplier',
@@ -2009,4 +1826,4 @@ WHERE i.name IN
     'IX_PriceHistory_Current',
     'IX_Inventory_Reorder'
 )
-ORDER BY t.name;
+ORDER BY t.name; -- group the result by table

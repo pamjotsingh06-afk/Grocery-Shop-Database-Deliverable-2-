@@ -1195,7 +1195,9 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.Customer_Order AS co WHERE co.customer_id = 
 SELECT p.product_id, p.product_name -- the product
 FROM dbo.Product AS p -- all products
 WHERE p.is_active = 1 -- active only
-  AND NOT EXISTS (SELECT 1 FROM dbo.Order_Item AS oi JOIN dbo.Customer_Order AS co ON co.order_id = oi.order_id WHERE oi.product_id = p.product_id AND co.order_status = 'Completed'); -- never in a completed order, need 3 or more rows
+  AND NOT EXISTS (SELECT 1 FROM dbo.Order_Item AS oi JOIN dbo.Customer_Order AS co ON co.order_id = oi.order_id WHERE oi.product_id = p.product_id AND co.order_status = 
+  'Completed'); -- never in a completed order, need 3 or more rows
+
 
 -- edge 3: at least one supplier supplying eight or more products
 SELECT s.supplier_id, s.supplier_name, COUNT(*) AS ProductsSupplied -- supplier and its product count
@@ -1272,6 +1274,12 @@ SELECT s.supplier_id, s.supplier_name -- the supplier
 FROM dbo.Supplier AS s -- all suppliers
 WHERE s.is_active = 1 -- active suppliers only
   AND NOT EXISTS (SELECT 1 FROM dbo.Supplier_Product AS sp JOIN dbo.Product AS p ON p.product_id = sp.product_id WHERE sp.supplier_id = s.supplier_id AND p.is_active = 1); -- supplies no active product, need 1 or more rows
+
+  
+DECLARE @CheckDate DATE = '2026-12-15'; -- instructor database check date, change it to yours
+DECLARE @StartDate DATE = '2026-03-01'; -- challenge date range start
+DECLARE @EndDate DATE = '2026-08-31'; -- challenge date range end
+DECLARE @Country VARCHAR(100) = 'Spain'; -- target country
 
 -- edge 17: an organic product without a current certification and a certified organic product
 SELECT p.product_id, p.product_name, oc.expiry_date, -- product and certificate expiry
@@ -1594,6 +1602,34 @@ SELECT TOP 1 order_id, order_date FROM dbo.Customer_Order ORDER BY order_id DESC
 ROLLBACK TRANSACTION; -- removes the test row
 GO -- sends query to server
 
+-- rule 6: quantity 0, expect CK_Order_Item_Quantity
+UPDATE TOP (1) dbo.Order_Item SET quantity = 0; -- quantity must be above 0
+GO -- sends query to server
+-- rule 7: negative discount, expect CK_Order_Item_Discount
+UPDATE TOP (1) dbo.Order_Item SET line_discount = -1; -- discount cant be negative
+GO -- sends query to server
+-- rule 8: payment amount 0, expect CK_Payment_Amount
+UPDATE TOP (1) dbo.Payment SET amount = 0; -- amount must be above 0
+GO -- sends query to server
+-- rule 9: bad payment status, expect CK_Payment_Status
+UPDATE TOP (1) dbo.Payment SET payment_status = 'Paid'; -- not an allowed status
+GO -- sends query to server
+-- rule 10: negative stock, expect CK_Inventory_Quantity
+UPDATE TOP (1) dbo.Inventory SET quantity_on_hand = -1; -- stock cant be negative
+GO -- sends query to server
+-- rule 11: promotion ends before it starts, expect CK_Promotion_Dates
+INSERT INTO dbo.Promotion (promotion_name, discount_type, discount_value, start_date, end_date) -- promotion columns
+VALUES ('Bad dates test', 'PERCENT', 5.00, '2026-12-31', '2026-12-01'); -- end date before start date
+GO -- sends query to server
+-- rule 12: price 0, expect CK_Price_History_Price
+UPDATE TOP (1) dbo.Product_Price_History SET selling_price = 0; -- price must be above 0
+GO -- sends query to server
+-- rule 13: line for a product that does not exist, expect FK_Order_Item_Product
+UPDATE TOP (1) dbo.Order_Item SET product_id = -1; -- no such product
+GO -- sends query to server
+-- rule 14: delete a product that has order history, expect a foreign key error
+DELETE FROM dbo.Product WHERE sku = 'FRU-002'; -- this product appears in orders
+GO -- sends query to server
 
 -- Phase 8 below
 -- advanced queries: all 10 queries
@@ -1830,7 +1866,7 @@ GO
 
 -- view demo accepted update: rename an organic fruit through the view, the row still fits the view filter
 UPDATE dbo.vw_OrganicCategoryA -- modify through the view, the change lands in product
-SET product_name = 'Organic Gala Apples 1.36kg' -- only a product column changes, row stays organic active and in fruits
+SET product_name = 'Organic Gala Apples 1.36kg' -- only a product column changes, row stays organic activeand in fruits
 WHERE product_name = 'Organic Gala Apples'; -- target one row by its current name
 GO -- sends query to server
 

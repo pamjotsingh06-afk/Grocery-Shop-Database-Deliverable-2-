@@ -1180,6 +1180,116 @@ UNION ALL SELECT 'Payment_Method', COUNT(*) FROM dbo.Payment_Method -- Payment_M
 UNION ALL SELECT 'Payment', COUNT(*) FROM dbo.Payment; -- Payment rows loaded
 GO -- sends query to server
 
+-- edge case checks: one select per phase 6 condition, the comment says how many rows prove it
+DECLARE @CheckDate DATE = '2026-12-15'; -- instructor database check date, change it to yours
+DECLARE @StartDate DATE = '2026-03-01'; -- challenge date range start
+DECLARE @EndDate DATE = '2026-08-31'; -- challenge date range end
+DECLARE @Country VARCHAR(100) = 'Spain'; -- target country
+
+-- edge 1: at least two customers with no completed order
+SELECT c.customer_id, c.first_name, c.last_name -- the customer
+FROM dbo.Customer AS c -- all customers
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Customer_Order AS co WHERE co.customer_id = c.customer_id AND co.order_status = 'Completed'); -- no completed order, need 2 or more rows
+
+-- edge 2: at least three active products never purchased in a completed order
+SELECT p.product_id, p.product_name -- the product
+FROM dbo.Product AS p -- all products
+WHERE p.is_active = 1 -- active only
+  AND NOT EXISTS (SELECT 1 FROM dbo.Order_Item AS oi JOIN dbo.Customer_Order AS co ON co.order_id = oi.order_id WHERE oi.product_id = p.product_id AND co.order_status = 'Completed'); -- never in a completed order, need 3 or more rows
+
+-- edge 3: at least one supplier supplying eight or more products
+SELECT s.supplier_id, s.supplier_name, COUNT(*) AS ProductsSupplied -- supplier and its product count
+FROM dbo.Supplier AS s JOIN dbo.Supplier_Product AS sp ON sp.supplier_id = s.supplier_id -- supplier product rows
+GROUP BY s.supplier_id, s.supplier_name -- one row per supplier
+HAVING COUNT(*) >= 8; -- eight or more, need 1 or more rows
+
+-- edge 4: every product has at least one supplier_product row, an empty result proves it
+SELECT p.product_id, p.product_name -- products with no supplier
+FROM dbo.Product AS p -- all products
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Supplier_Product AS sp WHERE sp.product_id = p.product_id); -- must return 0 rows
+
+-- edge 5: at least three products supplied by more than one supplier
+SELECT sp.product_id, COUNT(*) AS Suppliers -- product and its supplier count
+FROM dbo.Supplier_Product AS sp -- supplier product rows
+GROUP BY sp.product_id -- one row per product
+HAVING COUNT(*) > 1; -- more than one supplier, need 3 or more rows
+
+-- edge 6: at least one brand with six or more active products
+SELECT b.brand_id, b.brand_name, COUNT(*) AS ActiveProducts -- brand and its count
+FROM dbo.Brand AS b JOIN dbo.Product AS p ON p.brand_id = b.brand_id -- brand products
+WHERE p.is_active = 1 -- active only
+GROUP BY b.brand_id, b.brand_name -- one row per brand
+HAVING COUNT(*) >= 6; -- six or more, need 1 or more rows
+
+-- edge 7: at least two categories with six or more active products
+SELECT cat.category_id, cat.category_name, COUNT(*) AS ActiveProducts -- category and its count
+FROM dbo.Category AS cat JOIN dbo.Subcategory AS s ON s.category_id = cat.category_id JOIN dbo.Product AS p ON p.subcategory_id = s.subcategory_id -- category down to product
+WHERE p.is_active = 1 -- active only
+GROUP BY cat.category_id, cat.category_name -- one row per category
+HAVING COUNT(*) >= 6; -- six or more, need 2 or more rows
+
+-- edge 8: both organic and non organic products exist
+SELECT is_organic, COUNT(*) AS Products -- count per organic flag
+FROM dbo.Product GROUP BY is_organic; -- need one row for 0 and one for 1
+
+-- edge 9: at least four unbranded products
+SELECT product_id, product_name -- the product
+FROM dbo.Product WHERE brand_id IS NULL; -- no brand, need 4 or more rows
+
+-- edge 10: at least two expired and two current promotions on the check date
+SELECT promotion_id, promotion_name, start_date, end_date, -- promotion and its dates
+       CASE WHEN end_date < @CheckDate THEN 'Expired' WHEN start_date <= @CheckDate THEN 'Current' ELSE 'Future' END AS StatusOnCheckDate -- status on the check date, need 2 Expired and 2 Current
+FROM dbo.Promotion ORDER BY promotion_id; -- fixed order
+
+-- edge 11: at least one completed order item with an applied promotion and a nonzero discount
+SELECT oi.order_id, oi.line_number, oi.promotion_id, oi.line_discount -- the item
+FROM dbo.Order_Item AS oi JOIN dbo.Customer_Order AS co ON co.order_id = oi.order_id -- its order
+WHERE co.order_status = 'Completed' AND oi.promotion_id IS NOT NULL AND oi.line_discount <> 0; -- need 1 or more rows
+
+-- edge 12: at least five products with more than one historical selling price
+SELECT ph.product_id, COUNT(*) AS PriceRows -- product and its price rows
+FROM dbo.Product_Price_History AS ph GROUP BY ph.product_id -- one row per product
+HAVING COUNT(*) > 1; -- more than one price, need 5 or more rows
+
+-- edge 13: at least three customers with two or more addresses
+SELECT a.customer_id, COUNT(*) AS Addresses -- customer and address count
+FROM dbo.Customer_Address AS a GROUP BY a.customer_id -- one row per customer
+HAVING COUNT(*) >= 2; -- two or more, need 3 or more rows
+
+-- edge 14: at least two completed orders with six or more different products
+SELECT oi.order_id, COUNT(DISTINCT oi.product_id) AS DifferentProducts -- order and its distinct products
+FROM dbo.Order_Item AS oi JOIN dbo.Customer_Order AS co ON co.order_id = oi.order_id -- its order
+WHERE co.order_status = 'Completed' -- completed only
+GROUP BY oi.order_id -- one row per order
+HAVING COUNT(DISTINCT oi.product_id) >= 6; -- six or more, need 2 or more rows
+
+-- edge 15: at least four products at or below reorder level
+SELECT i.product_id, i.quantity_on_hand, i.reorder_level -- stock and reorder level
+FROM dbo.Inventory AS i WHERE i.quantity_on_hand <= i.reorder_level; -- at or below, need 4 or more rows
+
+-- edge 16: at least one active supplier that supplies no active product
+SELECT s.supplier_id, s.supplier_name -- the supplier
+FROM dbo.Supplier AS s -- all suppliers
+WHERE s.is_active = 1 -- active suppliers only
+  AND NOT EXISTS (SELECT 1 FROM dbo.Supplier_Product AS sp JOIN dbo.Product AS p ON p.product_id = sp.product_id WHERE sp.supplier_id = s.supplier_id AND p.is_active = 1); -- supplies no active product, need 1 or more rows
+
+-- edge 17: an organic product without a current certification and a certified organic product
+SELECT p.product_id, p.product_name, oc.expiry_date, -- product and certificate expiry
+       CASE WHEN oc.certification_id IS NULL THEN 'No certification' WHEN oc.expiry_date < @CheckDate THEN 'Expired certification' ELSE 'Certified' END AS CertificationStatus -- need at least one without a current certificate and one Certified
+FROM dbo.Product AS p LEFT JOIN dbo.Organic_Certification AS oc ON oc.certification_id = p.certification_id -- certificate if there is one
+WHERE p.is_organic = 1; -- organic products only
+
+-- edge 18: at least one product from the target country
+SELECT p.product_id, p.product_name, cn.country_name -- product and its country
+FROM dbo.Product AS p JOIN dbo.Country AS cn ON cn.country_id = p.country_id -- origin country
+WHERE cn.country_name = @Country; -- need 1 or more rows
+
+-- edge 19: at least five completed orders inside the date range and five outside
+SELECT CASE WHEN co.order_date >= @StartDate AND co.order_date < DATEADD(DAY, 1, @EndDate) THEN 'Inside range' ELSE 'Outside range' END AS RangeGroup, COUNT(*) AS CompletedOrders -- count per group, need 5 or more in each
+FROM dbo.Customer_Order AS co WHERE co.order_status = 'Completed' -- completed only
+GROUP BY CASE WHEN co.order_date >= @StartDate AND co.order_date < DATEADD(DAY, 1, @EndDate) THEN 'Inside range' ELSE 'Outside range' END; -- group by the same expression
+GO -- sends query to server
+
 
 -- Phase 7
 
@@ -1459,6 +1569,32 @@ SELECT p.sku, i.quantity_on_hand FROM dbo.Inventory AS i JOIN dbo.Product AS p O
 GO -- sends query to server
 
 
+-- phase 5 test evidence: four rules enforced by week 9 constraints
+
+-- rule 1: order status must be one of the allowed values, expect an error naming CK_Order_Status
+INSERT INTO dbo.Customer_Order (customer_id, shipping_address_id, order_status, total_amount) -- try an order with a bad status
+SELECT TOP 1 a.customer_id, a.address_id, 'Shipped', 10.00 FROM dbo.Customer_Address AS a; -- valid customer and address, only the status is invalid
+GO -- sends query to server
+
+-- rule 2: order total cannot be negative, expect an error naming CK_Order_Total
+INSERT INTO dbo.Customer_Order (customer_id, shipping_address_id, order_status, total_amount) -- try an order with a negative total
+SELECT TOP 1 a.customer_id, a.address_id, 'Pending', -5.00 FROM dbo.Customer_Address AS a; -- only the total is invalid
+GO -- sends query to server
+
+-- rule 3: two orders cannot share a reference number, expect an error naming UQ_Order_Reference
+INSERT INTO dbo.Customer_Order (customer_id, shipping_address_id, order_reference, order_status, total_amount) -- give the reference by hand
+SELECT TOP 1 a.customer_id, a.address_id, 10001, 'Pending', 10.00 FROM dbo.Customer_Address AS a; -- 10001 already belongs to the first order
+GO -- sends query to server
+
+-- rule 4: order date is filled in by DF_Order_Date when none is given, done inside a transaction and undone
+BEGIN TRANSACTION; -- so the test row does not stay
+INSERT INTO dbo.Customer_Order (customer_id, shipping_address_id, order_status, total_amount) -- no order_date given
+SELECT TOP 1 a.customer_id, a.address_id, 'Pending', 10.00 FROM dbo.Customer_Address AS a; -- valid row
+SELECT TOP 1 order_id, order_date FROM dbo.Customer_Order ORDER BY order_id DESC; -- shows the date was filled by the default
+ROLLBACK TRANSACTION; -- removes the test row
+GO -- sends query to server
+
+
 -- Phase 8 below
 -- advanced queries: all 10 queries
 
@@ -1683,7 +1819,7 @@ SELECT p.product_id,p.product_name,p.is_organic,p.is_active,p.subcategory_id -- 
 FROM dbo.Product AS p -- start from product
 JOIN dbo.Subcategory AS sc ON sc.subcategory_id=p.subcategory_id -- get the subcategory
 JOIN dbo.Category AS c ON c.category_id=sc.category_id -- get the category
-WHERE p.is_active=1 AND p.is_organic=1 AND c.category_name='Fruits' -- active organic products in Fruits (this is a placeholder for the team specific value we're supposed to have, still works though as the sku is still checked and is renamed in the demo below)
+WHERE p.is_active=1 AND p.is_organic=1 AND c.category_name='Fruits' -- active organic products in Fruits
 WITH CHECK OPTION; -- blocks changes that make a row leave the view
 GO -- sends query to server
 
